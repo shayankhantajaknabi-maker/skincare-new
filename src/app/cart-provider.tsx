@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { trackAddToCart } from "@/lib/fpixel";
 
 export type CartProduct = {
   _id: string;
@@ -75,6 +76,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, promo, loaded]);
 
   function addItem(product: CartProduct) {
+    trackAddToCart({
+      id: product._id,
+      name: product.name,
+      price: product.price,
+      quantity: 1,
+    });
+
     setItems((current) => {
       const existing = current.find((item) => item._id === product._id);
 

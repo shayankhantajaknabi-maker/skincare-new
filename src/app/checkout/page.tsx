@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   FormEvent,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -12,6 +13,7 @@ import {
   useCart,
 } from "@/app/cart-provider";
 import { formatPrice } from "@/lib/format-price";
+import { trackInitiateCheckout, trackPurchase } from "@/lib/fpixel";
 
 const initialForm = {
   name: "",
@@ -86,6 +88,19 @@ export default function CheckoutPage() {
 
   const grandTotal =
     discountedSubtotal + deliveryFee;
+
+  const hasTrackedInitiateCheckout = useRef(false);
+
+  useEffect(() => {
+    if (items.length > 0 && !hasTrackedInitiateCheckout.current) {
+      trackInitiateCheckout({
+        ids: items.map((item) => item._id),
+        numItems: items.reduce((acc, item) => acc + item.quantity, 0),
+        total: grandTotal,
+      });
+      hasTrackedInitiateCheckout.current = true;
+    }
+  }, [items, grandTotal]);
 
   function updateField(
     field: keyof typeof initialForm,
@@ -328,6 +343,13 @@ export default function CheckoutPage() {
 
         return;
       }
+
+      trackPurchase({
+        orderId: data.order?.orderNumber,
+        total: grandTotal,
+        numItems: items.reduce((acc, item) => acc + item.quantity, 0),
+        contentIds: items.map((item) => item._id),
+      });
 
       clearCart();
 

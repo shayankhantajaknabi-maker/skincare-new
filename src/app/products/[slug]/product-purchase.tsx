@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   useCart,
   type CartProduct,
 } from "@/app/cart-provider";
+import { trackViewContent } from "@/lib/fpixel";
 
 type ProductPurchaseProps = {
   product: CartProduct;
@@ -19,6 +20,14 @@ export default function ProductPurchase({
 
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    trackViewContent({
+      id: product._id,
+      name: product.name,
+      price: product.price,
+    });
+  }, [product._id, product.name, product.price]);
 
   const outOfStock = product.stock < 1;
 
