@@ -45,6 +45,12 @@ const checkoutSchema = z.object({
           .int()
           .min(1)
           .max(20),
+        packSize: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(3)
+          .optional(),
       })
     )
     .min(1),
@@ -136,9 +142,50 @@ export async function POST(
             );
           }
 
+          const requestedPackSize =
+            item.packSize &&
+            (item.packSize === 2 ||
+              item.packSize === 3)
+              ? item.packSize
+              : 1;
+
+          const matchedPack =
+            requestedPackSize > 1 &&
+            Array.isArray(
+              product.packOptions
+            )
+              ? product.packOptions.find(
+                  (opt: {
+                    packSize: number;
+                    enabled?: boolean;
+                    price?: number;
+                    label?: string;
+                    image?: string;
+                  }) =>
+                    opt.packSize ===
+                      requestedPackSize &&
+                    opt.enabled
+                )
+              : null;
+
+          if (
+            requestedPackSize > 1 &&
+            !matchedPack
+          ) {
+            throw new Error(
+              `${product.name} (${requestedPackSize}-bottle pack) is no longer available.`
+            );
+          }
+
+          const stockNeeded =
+            matchedPack
+              ? item.quantity *
+                requestedPackSize
+              : item.quantity;
+
           if (
             product.stock <
-            item.quantity
+            stockNeeded
           ) {
             throw new Error(
               `${product.name} does not have enough stock.`
@@ -146,30 +193,47 @@ export async function POST(
           }
 
           product.stock -=
-            item.quantity;
+            stockNeeded;
 
           await product.save({
             session,
           });
 
+          const unitPrice =
+            matchedPack
+              ? Number(
+                  matchedPack.price || 0
+                )
+              : product.price;
+
+          const itemLabel = matchedPack
+            ? `${product.name} (${
+                matchedPack.label?.trim() ||
+                `${requestedPackSize} Bottles`
+              })`
+            : product.name;
+
+          const itemImage =
+            matchedPack?.image?.trim() ||
+            product.images?.[0] ||
+            "";
+
           subtotal +=
-            product.price *
+            unitPrice *
             item.quantity;
 
           orderItems.push({
             productId:
               product._id.toString(),
 
-            name: product.name,
+            name: itemLabel,
 
-            price: product.price,
+            price: unitPrice,
 
             quantity:
               item.quantity,
 
-            image:
-              product.images?.[0] ||
-              "",
+            image: itemImage,
           });
         }
 

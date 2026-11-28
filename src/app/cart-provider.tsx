@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { trackAddToCart } from "@/lib/fpixel";
 
 export type CartProduct = {
   _id: string;
@@ -10,11 +9,17 @@ export type CartProduct = {
   price: number;
   stock: number;
   image?: string;
+  packSize?: number;
+  cartKey?: string;
 };
 
 export type CartItem = CartProduct & {
   quantity: number;
 };
+
+function resolveCartKey(item: Pick<CartProduct, "_id" | "packSize" | "cartKey">) {
+  return item.cartKey || `${item._id}::pack-${item.packSize || 1}`;
+}
 
 export type AppliedPromo = {
   code: string;
@@ -76,19 +81,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, promo, loaded]);
 
   function addItem(product: CartProduct) {
-    trackAddToCart({
-      id: product._id,
-      name: product.name,
-      price: product.price,
-      quantity: 1,
-    });
+    const targetKey = resolveCartKey(product);
 
     setItems((current) => {
-      const existing = current.find((item) => item._id === product._id);
+      const existing = current.find(
+        (item) => resolveCartKey(item) === targetKey
+      );
 
       if (existing) {
         return current.map((item) =>
-          item._id === product._id
+          resolveCartKey(item) === targetKey
             ? {
                 ...item,
                 quantity: Math.min(item.quantity + 1, item.stock),
@@ -97,18 +99,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         );
       }
 
-      return [...current, { ...product, quantity: 1 }];
+      return [...current, { ...product, cartKey: targetKey, quantity: 1 }];
     });
   }
 
-  function removeItem(productId: string) {
-    setItems((current) => current.filter((item) => item._id !== productId));
+  function removeItem(productIdOrKey: string) {
+    setItems((current) =>
+      current.filter(
+        (item) =>
+          resolveCartKey(item) !== productIdOrKey &&
+          item._id !== productIdOrKey
+      )
+    );
   }
 
-  function updateQuantity(productId: string, quantity: number) {
+  function updateQuantity(productIdOrKey: string, quantity: number) {
     setItems((current) =>
       current.map((item) =>
-        item._id === productId
+        resolveCartKey(item) === productIdOrKey || item._id === productIdOrKey
           ? {
               ...item,
               quantity: Math.max(1, Math.min(quantity, item.stock)),

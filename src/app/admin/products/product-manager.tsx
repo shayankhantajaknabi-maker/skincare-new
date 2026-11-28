@@ -15,6 +15,47 @@ type PackType =
   | "twin"
   | "family";
 
+type AdminPackOption = {
+  packSize: 2 | 3;
+  enabled: boolean;
+  label: string;
+  price: number;
+  image: string;
+};
+
+type PackOptionFormItem = {
+  packSize: 2 | 3;
+  enabled: boolean;
+  label: string;
+  price: string;
+  image: string;
+  preview: string;
+  file: File | null;
+};
+
+function createDefaultPackOptions(): PackOptionFormItem[] {
+  return [
+    {
+      packSize: 2,
+      enabled: false,
+      label: "2 Bottles",
+      price: "",
+      image: "",
+      preview: "",
+      file: null,
+    },
+    {
+      packSize: 3,
+      enabled: false,
+      label: "3 Bottles",
+      price: "",
+      image: "",
+      preview: "",
+      file: null,
+    },
+  ];
+}
+
 type Product = {
   _id: string;
 
@@ -45,6 +86,8 @@ type Product = {
   packType?: PackType;
 
   units?: number;
+
+  packOptions?: AdminPackOption[];
 
   badge?: string;
 
@@ -275,6 +318,13 @@ export default function ProductManager() {
   ] = useState<ProductImageItem[]>([]);
 
   const [
+    packOptionsForm,
+    setPackOptionsForm,
+  ] = useState<PackOptionFormItem[]>(
+    createDefaultPackOptions
+  );
+
+  const [
     beforeImageFile,
     setBeforeImageFile,
   ] = useState<File | null>(null);
@@ -398,6 +448,11 @@ export default function ProductManager() {
       return [];
     });
 
+    setPackOptionsForm((current) => {
+      current.forEach((opt) => revokeBlobPreview(opt.preview));
+      return createDefaultPackOptions();
+    });
+
     setIngredientImageFiles({});
 
     setHowToUseImageFiles({});
@@ -437,6 +492,28 @@ export default function ProductManager() {
         preview: url,
         file: null,
       }));
+    });
+
+    setPackOptionsForm((current) => {
+      current.forEach((opt) => revokeBlobPreview(opt.preview));
+      const savedPacks = Array.isArray(product.packOptions)
+        ? product.packOptions
+        : [];
+      return ([2, 3] as const).map((size) => {
+        const found = savedPacks.find((p) => p.packSize === size);
+        return {
+          packSize: size,
+          enabled: Boolean(found?.enabled),
+          label: found?.label || `${size} Bottles`,
+          price:
+            found && found.price !== undefined && found.price !== null
+              ? String(found.price)
+              : "",
+          image: found?.image || "",
+          preview: found?.image || "",
+          file: null,
+        };
+      });
     });
 
     setMessage("");
@@ -701,8 +778,38 @@ export default function ProductManager() {
     setMessage("");
 
     try {
+      for (const opt of packOptionsForm) {
+        if (
+          opt.enabled &&
+          (opt.price.trim() === "" ||
+            Number.isNaN(Number(opt.price)) ||
+            Number(opt.price) < 0)
+        ) {
+          throw new Error(
+            `Please enter a valid price for the ${opt.packSize}-Bottle Pack.`
+          );
+        }
+      }
+
       const uploadedImages =
         await uploadProductImages();
+
+      const uploadedPackOptions =
+        await Promise.all(
+          packOptionsForm.map(async (opt) => {
+            const uploadedPackImg = opt.file
+              ? await uploadCustomImage(opt.file, opt.image)
+              : opt.image;
+
+            return {
+              packSize: opt.packSize,
+              enabled: opt.enabled,
+              label: opt.label.trim() || `${opt.packSize} Bottles`,
+              price: opt.price.trim() ? Number(opt.price) : 0,
+              image: uploadedPackImg || "",
+            };
+          })
+        );
 
       const uploadedBeforeImage =
         await uploadCustomImage(
@@ -842,6 +949,9 @@ export default function ProductManager() {
           Number(
             form.units
           ),
+
+        packOptions:
+          uploadedPackOptions,
 
         badge:
           form.badge,
@@ -1049,6 +1159,12 @@ export default function ProductManager() {
                     product.units ||
                     1
                   ),
+
+                packOptions: Array.isArray(
+                  product.packOptions
+                )
+                  ? product.packOptions
+                  : [],
 
                 badge:
                   product.badge ||
@@ -2451,6 +2567,165 @@ export default function ProductManager() {
                   </div>
                 ) : null}
 
+              </section>
+
+
+              {/* BOTTLE PACK OPTIONS (2 & 3 BOTTLE BUNDLES) */}
+
+              <section className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#123529]">
+                    Bottle Pack Options (2 &amp; 3 Bottle Bundles)
+                  </h3>
+                  <p className="mt-1 text-xs text-[#8a938f]">
+                    Decide whether to show 2-bottle and 3-bottle pack cards on this product page, and set custom prices and images.
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {packOptionsForm.map((packOpt) => (
+                    <div
+                      key={packOpt.packSize}
+                      className="rounded-[20px] border border-[#123529]/12 bg-[#fbfaf7] p-4"
+                    >
+                      <label className="flex cursor-pointer items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-[#123529]">
+                            {packOpt.packSize}-Bottle Pack
+                          </p>
+                          <p className="text-xs text-[#8a938f]">
+                            Show {packOpt.packSize}-bottle option on product page
+                          </p>
+                        </div>
+
+                        <input
+                          type="checkbox"
+                          checked={packOpt.enabled}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            setPackOptionsForm((current) =>
+                              current.map((item) =>
+                                item.packSize === packOpt.packSize
+                                  ? { ...item, enabled: checked }
+                                  : item
+                              )
+                            );
+                          }}
+                          className="h-5 w-5 accent-[#073c31]"
+                        />
+                      </label>
+
+                      {packOpt.enabled ? (
+                        <div className="mt-4 space-y-3 border-t border-[#123529]/10 pt-4">
+                          <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#66706c]">
+                            Pack Label
+                            <input
+                              type="text"
+                              value={packOpt.label}
+                              onChange={(event) => {
+                                const val = event.target.value;
+                                setPackOptionsForm((current) =>
+                                  current.map((item) =>
+                                    item.packSize === packOpt.packSize
+                                      ? { ...item, label: val }
+                                      : item
+                                  )
+                                );
+                              }}
+                              placeholder={`${packOpt.packSize} Bottles`}
+                              className="mt-1.5 w-full rounded-xl border border-[#123529]/15 bg-white px-3.5 py-2.5 text-sm font-normal normal-case tracking-normal outline-none"
+                            />
+                          </label>
+
+                          <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#66706c]">
+                            Pack Price (PKR)
+                            <input
+                              type="number"
+                              min="0"
+                              required={packOpt.enabled}
+                              value={packOpt.price}
+                              onChange={(event) => {
+                                const val = event.target.value;
+                                setPackOptionsForm((current) =>
+                                  current.map((item) =>
+                                    item.packSize === packOpt.packSize
+                                      ? { ...item, price: val }
+                                      : item
+                                  )
+                                );
+                              }}
+                              placeholder="Enter bundle price"
+                              className="mt-1.5 w-full rounded-xl border border-[#123529]/15 bg-white px-3.5 py-2.5 text-sm font-normal tracking-normal outline-none"
+                            />
+                          </label>
+
+                          <div>
+                            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#66706c]">
+                              Pack Image (Optional)
+                            </p>
+
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              onChange={(event) => {
+                                const file = event.target.files?.[0] || null;
+                                if (!file) return;
+                                const previewUrl = URL.createObjectURL(file);
+                                setPackOptionsForm((current) =>
+                                  current.map((item) => {
+                                    if (item.packSize !== packOpt.packSize) {
+                                      return item;
+                                    }
+                                    revokeBlobPreview(item.preview);
+                                    return {
+                                      ...item,
+                                      file,
+                                      preview: previewUrl,
+                                    };
+                                  })
+                                );
+                                event.target.value = "";
+                              }}
+                              className="mt-2 block w-full text-xs text-[#65706b] file:mr-3 file:rounded-xl file:border-0 file:bg-[#073c31] file:px-3 py-2 file:text-xs file:font-semibold file:text-white"
+                            />
+
+                            {packOpt.preview ? (
+                              <div className="mt-2.5 flex items-center gap-3 rounded-xl border border-[#123529]/10 bg-white p-2">
+                                <img
+                                  src={packOpt.preview}
+                                  alt={`${packOpt.packSize}-bottle preview`}
+                                  className="h-14 w-14 rounded-lg object-contain bg-[#fbfaf7] p-1"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPackOptionsForm((current) =>
+                                      current.map((item) => {
+                                        if (item.packSize !== packOpt.packSize) {
+                                          return item;
+                                        }
+                                        revokeBlobPreview(item.preview);
+                                        return {
+                                          ...item,
+                                          file: null,
+                                          image: "",
+                                          preview: "",
+                                        };
+                                      })
+                                    );
+                                  }}
+                                  className="rounded-lg border border-red-200 px-2.5 py-1 text-[10px] font-semibold text-red-700 hover:bg-red-50"
+                                >
+                                  Remove image
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
               </section>
 
 

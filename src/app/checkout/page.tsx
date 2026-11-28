@@ -360,6 +360,9 @@ export default function CheckoutPage() {
                   item._id,
                 quantity:
                   item.quantity,
+                ...(item.packSize
+                  ? { packSize: item.packSize }
+                  : {}),
               })
             ),
           }),
@@ -378,13 +381,6 @@ export default function CheckoutPage() {
         return;
       }
 
-      trackPurchase({
-        orderId: data.order?.orderNumber,
-        total: grandTotal,
-        numItems: items.reduce((acc, item) => acc + item.quantity, 0),
-        contentIds: items.map((item) => item._id),
-      });
-
       const checkoutId = localStorage.getItem("orinoca_abandoned_checkout_id");
       if (checkoutId) {
         await fetch("/api/abandoned-checkouts", {
@@ -395,6 +391,13 @@ export default function CheckoutPage() {
         }).catch(() => undefined);
         localStorage.removeItem("orinoca_abandoned_checkout_id");
       }
+
+      trackPurchase({
+        orderId: data.order?.orderNumber,
+        total: grandTotal,
+        numItems: items.reduce((acc, item) => acc + item.quantity, 0),
+        contentIds: items.map((item) => item._id),
+      });
 
       clearCart();
 

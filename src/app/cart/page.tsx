@@ -87,9 +87,14 @@ export default function CartPage() {
                   </span>
                 </div>
 
-                {items.map((item) => (
+                {items.map((item) => {
+                  const itemKey =
+                    item.cartKey ||
+                    `${item._id}::pack-${item.packSize || 1}`;
+
+                  return (
                   <article
-                    key={item._id}
+                    key={itemKey}
                     className="nm-cart-item"
                   >
                     <div className="nm-cart-product">
@@ -133,7 +138,7 @@ export default function CartPage() {
                           aria-label="Decrease quantity"
                           onClick={() =>
                             updateQuantity(
-                              item._id,
+                              itemKey,
                               item.quantity - 1
                             )
                           }
@@ -153,7 +158,7 @@ export default function CartPage() {
                           aria-label="Increase quantity"
                           onClick={() =>
                             updateQuantity(
-                              item._id,
+                              itemKey,
                               item.quantity + 1
                             )
                           }
@@ -172,7 +177,7 @@ export default function CartPage() {
                         aria-label={`Remove ${item.name}`}
                         onClick={() =>
                           removeItem(
-                            item._id
+                            itemKey
                           )
                         }
                       >
@@ -180,7 +185,8 @@ export default function CartPage() {
                       </button>
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </section>
 
               <aside className="nm-order-summary">

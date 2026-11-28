@@ -197,6 +197,43 @@ const ProductSchema =
       },
 
 
+      packOptions: {
+        type: [
+          {
+            packSize: {
+              type: Number,
+              enum: [2, 3],
+              required: true,
+            },
+
+            enabled: {
+              type: Boolean,
+              default: false,
+            },
+
+            label: {
+              type: String,
+              trim: true,
+              default: "",
+            },
+
+            price: {
+              type: Number,
+              min: 0,
+              default: 0,
+            },
+
+            image: {
+              type: String,
+              trim: true,
+              default: "",
+            },
+          },
+        ],
+        default: [],
+      },
+
+
       badge: {
         type: String,
         default: "",

@@ -100,6 +100,39 @@ const productSchema = z.object({
     .max(20)
     .default(1),
 
+  packOptions: z
+    .array(
+      z.object({
+        packSize: z.union([
+          z.literal(2),
+          z.literal(3),
+        ]),
+
+        enabled: z
+          .boolean()
+          .default(false),
+
+        label: z
+          .string()
+          .trim()
+          .max(50)
+          .optional()
+          .default(""),
+
+        price: z
+          .number()
+          .min(0)
+          .default(0),
+
+        image: z
+          .string()
+          .trim()
+          .optional()
+          .default(""),
+      })
+    )
+    .optional(),
+
   badge: z
     .string()
     .trim()
@@ -551,6 +584,9 @@ export async function POST(
         units:
           data.units,
 
+        packOptions:
+          data.packOptions ?? [],
+
         badge:
           data.badge,
 
@@ -805,6 +841,14 @@ export async function PATCH(
 
     existingProduct.units =
       data.units;
+
+    if (
+      data.packOptions !==
+      undefined
+    ) {
+      existingProduct.packOptions =
+        data.packOptions;
+    }
 
     existingProduct.badge =
       data.badge;

@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-
 import { connectToDatabase } from "@/lib/mongodb";
 import { Product } from "@/models/Product";
 import { formatPrice } from "@/lib/format-price";
-
 import StoreFooter from "../../store-footer";
 import StoreHeader from "../../store-header";
-import ProductGallery from "./product-gallery";
-import ProductPurchase from "./product-purchase";
+import ProductExperience, {
+  type PdpPackProduct,
+  type PdpRelatedProduct,
+} from "./product-experience";
+import ProductReviews from "./product-reviews";
+import styles from "./product-page.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -19,43 +21,259 @@ type StoreProduct = {
   category?: string;
   shortDescription?: string;
   description?: string;
-
   benefits?: string[];
-
   ingredients?: {
     name: string;
     description: string;
     image?: string;
   }[];
-
   howToUse?: {
     title: string;
     description: string;
     image?: string;
   }[];
-
   story?: string;
   beforeAfter?: {
     beforeImage: string;
     afterImage: string;
     description: string;
   };
-
   price: number;
   compareAtPrice?: number | null;
   images?: string[];
   stock: number;
   packType?: "single" | "twin" | "family";
   units?: number;
+  packOptions?: {
+    packSize: 2 | 3;
+    enabled: boolean;
+    label?: string;
+    price: number;
+    image?: string;
+  }[];
   badge?: string;
 };
+
+const defaultBenefitPillars = [
+  {
+    title: "Daily hydration",
+    description: "Helps skin feel soft and moisturised.",
+  },
+  {
+    title: "Natural radiance",
+    description: "Supports a fresher-looking complexion.",
+  },
+  {
+    title: "Botanical care",
+    description: "With carefully selected plant extracts.",
+  },
+  {
+    title: "Lightweight texture",
+    description: "Made to fit into everyday routines.",
+  },
+];
+
+function toPackProduct(raw: StoreProduct): PdpPackProduct {
+  return {
+    _id: String(raw._id),
+    name: raw.name || "",
+    slug: raw.slug || "",
+    category: raw.category || "Skincare",
+    shortDescription: raw.shortDescription || "",
+    description: raw.description || "",
+    price: Number(raw.price || 0),
+    compareAtPrice:
+      raw.compareAtPrice !== null && raw.compareAtPrice !== undefined
+        ? Number(raw.compareAtPrice)
+        : null,
+    stock: Number(raw.stock || 0),
+    images: Array.isArray(raw.images)
+      ? raw.images.filter(
+          (img): img is string => typeof img === "string" && img.trim() !== ""
+        )
+      : [],
+    badge: raw.badge || "",
+    packType: raw.packType || "single",
+    units: Number(raw.units || 1),
+    packOptions: Array.isArray(raw.packOptions)
+      ? raw.packOptions
+          .filter(
+            (opt) =>
+              opt &&
+              opt.enabled &&
+              (opt.packSize === 2 || opt.packSize === 3)
+          )
+          .map((opt) => ({
+            packSize: opt.packSize,
+            enabled: Boolean(opt.enabled),
+            label: opt.label?.trim() || `${opt.packSize} Bottles`,
+            price: Number(opt.price || 0),
+            image: opt.image?.trim() || "",
+          }))
+      : [],
+    benefits: Array.isArray(raw.benefits)
+      ? raw.benefits.filter(
+          (b): b is string => typeof b === "string" && b.trim() !== ""
+        )
+      : [],
+    howToUse: Array.isArray(raw.howToUse)
+      ? raw.howToUse
+          .filter((step) => step && (step.title || step.description))
+          .map((step) => ({
+            title: step.title || "",
+            description: step.description || "",
+            image: step.image || "",
+          }))
+      : [],
+  };
+}
+
+function resolvePackVariants(
+  current: PdpPackProduct,
+  candidates: StoreProduct[]
+): PdpPackProduct[] {
+  const normalizedNameWords = current.name
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(
+      (w) =>
+        w.length >= 3 &&
+        ![
+          "pack",
+          "twin",
+          "family",
+          "single",
+          "serum",
+          "face",
+          "skin",
+          "care",
+          "orinoca",
+          "natural",
+        ].includes(w)
+    );
+
+  const primaryKeyword = normalizedNameWords[0] || "";
+
+  const mapped = candidates.map(toPackProduct);
+  const byPackType = new Map<string, PdpPackProduct>();
+  byPackType.set(current.packType, current);
+
+  for (const candidate of mapped) {
+    if (candidate._id === current._id) continue;
+    const matchesKeyword =
+      !primaryKeyword ||
+      candidate.name.toLowerCase().includes(primaryKeyword) ||
+      candidate.slug.toLowerCase().includes(primaryKeyword);
+
+    if (!matchesKeyword) continue;
+
+    if (!byPackType.has(candidate.packType)) {
+      byPackType.set(candidate.packType, candidate);
+    }
+  }
+
+  return Array.from(byPackType.values()).sort((a, b) => {
+    const order = { single: 1, twin: 2, family: 3 };
+    const unitDiff = a.units - b.units;
+    if (unitDiff !== 0) return unitDiff;
+    return order[a.packType] - order[b.packType];
+  });
+}
+
+function splitSingleBenefitText(sentence: string) {
+  const colonIdx = sentence.indexOf(":");
+  if (colonIdx > 0 && colonIdx <= 36) {
+    return {
+      title: sentence.slice(0, colonIdx).trim(),
+      description: sentence.slice(colonIdx + 1).trim() || sentence,
+    };
+  }
+
+  // Handle patterns like "Deep Hydration Helps deeply moisturize..."
+  const words = sentence.trim().split(/\s+/);
+  if (words.length >= 4) {
+    return {
+      title: words.slice(0, 2).join(" "),
+      description: words.slice(2).join(" "),
+    };
+  }
+
+  return {
+    title: words.slice(0, 3).join(" "),
+    description: sentence,
+  };
+}
+
+function parseBenefitItems(benefits: string[]) {
+  const cleaned = benefits
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  if (cleaned.length === 0) {
+    return defaultBenefitPillars;
+  }
+
+  let items: { title: string; description: string }[] = [];
+
+  if (cleaned.length === 1) {
+    const sentences = cleaned[0]
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (sentences.length >= 2) {
+      items = sentences.slice(0, 4).map(splitSingleBenefitText);
+    } else {
+      items = [splitSingleBenefitText(cleaned[0])];
+    }
+  } else {
+    items = cleaned.slice(0, 4).map(splitSingleBenefitText);
+  }
+
+  while (items.length < 4) {
+    items.push(defaultBenefitPillars[items.length]);
+  }
+
+  return items.slice(0, 4);
+}
+
+function BenefitIcon({ index }: { index: number }) {
+  const kind = index % 4;
+  if (kind === 0) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13Z" />
+        <path d="M9 15c0 2 1 3 3 3" />
+      </svg>
+    );
+  }
+  if (kind === 1) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z" />
+      </svg>
+    );
+  }
+  if (kind === 2) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 4c-9 0-15 4-15 11a5 5 0 0 0 5 5c7 0 10-7 10-16Z" />
+        <path d="M4 21 15 10" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" />
+    </svg>
+  );
+}
 
 export default async function ProductPage({
   params,
 }: {
-  params: Promise<{
-    slug: string;
-  }>;
+  params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
 
@@ -70,1123 +288,479 @@ export default async function ProductPage({
     notFound();
   }
 
-  const product =
-    rawProduct as unknown as StoreProduct;
+  const productData = rawProduct as unknown as StoreProduct;
+  const currentProduct = toPackProduct(productData);
+
+  const rawSameCategory = await Product.find({
+    isActive: true,
+    ...(currentProduct.category ? { category: currentProduct.category } : {}),
+  })
+    .sort({ units: 1, price: 1 })
+    .lean();
+
+  const packVariants = resolvePackVariants(
+    currentProduct,
+    rawSameCategory as unknown as StoreProduct[]
+  );
+
+  const excludeIds = packVariants.map((p) => p._id);
 
   const rawRelated = await Product.find({
     isActive: true,
-    _id: {
-      $ne: product._id,
-    },
+    _id: { $nin: excludeIds },
   })
-    .sort({
-      createdAt: -1,
-    })
-    .limit(2)
+    .sort({ featured: -1, createdAt: -1 })
+    .limit(3)
     .lean();
 
-  const relatedProducts =
-    rawRelated as unknown as StoreProduct[];
-
-  const image =
-    product.images?.[0] || "";
-
-  const oldPrice =
-    product.compareAtPrice &&
-      product.compareAtPrice > product.price
-      ? product.compareAtPrice
-      : null;
-
-  const discount =
-    oldPrice && oldPrice > 0
-      ? Math.round(
-        ((oldPrice - product.price) / oldPrice) *
-        100
-      )
-      : null;
-
-  const heroDescription =
-    product.shortDescription?.trim() ||
-    product.description?.trim() ||
-    "";
+  const relatedProducts: PdpRelatedProduct[] = (
+    rawRelated as unknown as StoreProduct[]
+  ).map((item) => ({
+    _id: String(item._id),
+    name: item.name || "",
+    slug: item.slug || "",
+    category: item.category || "Skincare",
+    shortDescription: item.shortDescription || "",
+    price: Number(item.price || 0),
+    images: Array.isArray(item.images)
+      ? item.images.filter(
+          (img): img is string => typeof img === "string" && img.trim() !== ""
+        )
+      : [],
+  }));
 
   const fullDescription =
-    product.description?.trim() ||
-    product.shortDescription?.trim() ||
-    "";
+    currentProduct.description.trim() || currentProduct.shortDescription.trim();
+
+  const ingredients = Array.isArray(productData.ingredients)
+    ? productData.ingredients.filter(
+        (item) => item && (item.name || item.description)
+      )
+    : [];
+
+  const howToUse = currentProduct.howToUse;
+  const benefits = currentProduct.benefits;
+
+  const benefitBarItems = parseBenefitItems(benefits);
+  const concernTags = benefitBarItems.map((item) => item.title);
+
+  const dynamicFaqs = [
+    {
+      question: `What is ${currentProduct.name} used for?`,
+      answer:
+        fullDescription ||
+        `${currentProduct.name} is designed for everyday skincare to help nourish, hydrate, and support a healthy-looking glow.`,
+    },
+    ...(ingredients.length > 0
+      ? [
+          {
+            question: `What are the key ingredients in ${currentProduct.name}?`,
+            answer: `Key featured ingredients include ${ingredients
+              .map((item) => item.name)
+              .filter(Boolean)
+              .join(
+                ", "
+              )}. Check the product packaging for the complete ingredient list.`,
+          },
+        ]
+      : []),
+    ...(howToUse.length > 0
+      ? [
+          {
+            question: `How should I use ${currentProduct.name}?`,
+            answer: howToUse
+              .map(
+                (step, idx) =>
+                  `${idx + 1}. ${step.title}${
+                    step.description ? `: ${step.description}` : ""
+                  }`
+              )
+              .join(" "),
+          },
+        ]
+      : []),
+    {
+      question: `What is the price of ${currentProduct.name} in Pakistan?`,
+      answer: `The current listed price for ${currentProduct.name} is ${formatPrice(
+        currentProduct.price
+      )}. Any applicable offers or delivery charges are confirmed at checkout.`,
+    },
+    {
+      question: "Do you offer Cash on Delivery across Pakistan?",
+      answer:
+        "Yes, ORINOCA NATURAL offers Cash on Delivery nationwide across Pakistan, with typical delivery within 2–4 working days.",
+    },
+  ];
+
+  const primaryStoryImage = currentProduct.images[0] || "";
 
   return (
     <div className="nm-store">
       <StoreHeader />
 
+      <main className={styles.pdpScope}>
+        {/* BREADCRUMB */}
+        <div className={styles.crumb}>
+          <nav className={styles.wrap} aria-label="Breadcrumb">
+            <Link href="/">Home</Link>
+            <span aria-hidden="true">›</span>
+            <Link href="/shop">{currentProduct.category || "Shop"}</Link>
+            <span aria-hidden="true">›</span>
+            {currentProduct.name}
+          </nav>
+        </div>
 
-
-      <main>
-        <section
-          id="product"
-          className="bg-white px-4 pb-10 pt-4 sm:px-6 sm:pb-12 sm:pt-5 lg:px-8 lg:pb-12 lg:pt-4"
+        {/* HERO + MIDDLE SECTIONS + COLLECTION PACKS */}
+        <ProductExperience
+          product={currentProduct}
+          packVariants={packVariants}
+          relatedProducts={relatedProducts}
+          concernTags={concernTags}
         >
-          <div className="mx-auto max-w-[1160px]">
-            <div className="mb-5 flex flex-wrap items-center gap-2 text-[13px] text-[#7a827e] sm:mb-6">
-              <Link
-                href="/"
-                className="transition hover:text-[#005746]"
-              >
-                Home
-              </Link>
-
-              <span className="text-[#bbc0bd]">
-                /
-              </span>
-
-              <Link
-                href="/shop"
-                className="transition hover:text-[#005746]"
-              >
-                Shop
-              </Link>
-
-              <span className="text-[#bbc0bd]">
-                /
-              </span>
-
-              <span className="truncate text-[#315147]">
-                {product.name}
-              </span>
-            </div>
-
-            <div className="grid items-start gap-7 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[420px_minmax(0,1fr)] xl:gap-10">
-              <div className="w-full">
-                <ProductGallery
-                  images={product.images || []}
-                  productName={product.name}
-                  badge={product.badge}
-                />
-              </div>
-
-              <div className="min-w-0 lg:pt-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="h-px w-5 bg-[#d4af37]" />
-
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#005746]">
-                    ORINOCA NATURAL
-                  </p>
-
-                  {product.category ? (
-                    <>
-                      <span className="text-[#a3aaa6]">
-                        ·
-                      </span>
-
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#70827a]">
-                        {product.category}
-                      </p>
-                    </>
-                  ) : null}
-                </div>
-
-                <h1
-                  className="mt-3 text-[38px] leading-none text-[#123529] sm:text-[42px] lg:text-[44px]"
-                  style={{
-                    fontFamily:
-                      "var(--nm-serif)",
-                  }}
-                >
-                  {product.name}
-                </h1>
-
-                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span
-                    className="text-[32px] leading-none text-[#123529] sm:text-[36px]"
-                    style={{
-                      fontFamily:
-                        "var(--nm-serif)",
-                    }}
-                  >
-                    {formatPrice(
-                      product.price
-                    )}
-                  </span>
-
-                  {oldPrice ? (
-                    <span className="text-[14px] text-[#999f9b] line-through">
-                      {formatPrice(
-                        oldPrice
-                      )}
-                    </span>
-                  ) : null}
-
-                  {discount ? (
-                    <span className="rounded-full bg-[#edf5f1] px-3 py-1.5 text-[9px] font-semibold text-[#17604d]">
-                      Save {discount}%
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className="mt-3 flex items-center gap-2">
-                  <span
-                    className={`h-2 w-2 rounded-full ${product.stock > 0
-                      ? "bg-[#168566]"
-                      : "bg-red-500"
-                      }`}
-                  />
-
-                  <span className="text-[11px] font-medium text-[#68736e]">
-                    {product.stock > 0
-                      ? `${product.stock} in stock`
-                      : "Out of stock"}
-                  </span>
-                </div>
-
-                {heroDescription ? (
-                  <p className="mt-4 max-w-[650px] text-[13.5px] leading-[1.65] text-[#5f6863]">
-                    {heroDescription}
-                  </p>
-                ) : null}
-
-                <div className="mt-5 border-t border-[#e5ebe8] pt-5">
-                  <ProductPurchase
-                    product={{
-                      _id: String(
-                        product._id
-                      ),
-                      name:
-                        product.name,
-                      slug:
-                        product.slug,
-                      price:
-                        product.price,
-                      stock:
-                        product.stock,
-                      image,
-                    }}
-                  />
-                </div>
-
-                <div className="mt-5 grid gap-3 border-t border-[#e9eeeb] pt-4 sm:grid-cols-3">
+          {/* GREEN BENEFIT BAR */}
+          <section className={styles.benefitbar} id="benefits">
+            <div className={`${styles.wrap} ${styles.benefits}`}>
+              {benefitBarItems.map((item, index) => (
+                <div key={index} className={styles.benefit}>
+                  <BenefitIcon index={index} />
                   <div>
-                    <p className="text-[10px] font-semibold text-[#123529]">
-                      Secure Order
-                    </p>
-                    <p className="mt-0.5 text-[9px] leading-4 text-[#89918d]">
-                      Simple checkout
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-[10px] font-semibold text-[#123529]">
-                      Cash on Delivery
-                    </p>
-                    <p className="mt-0.5 text-[9px] leading-4 text-[#89918d]">
-                      Pay on arrival
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-[10px] font-semibold text-[#123529]">
-                      Nationwide
-                    </p>
-                    <p className="mt-0.5 text-[9px] leading-4 text-[#89918d]">
-                      Delivery in Pakistan
-                    </p>
+                    <strong>{item.title}</strong>
+                    <p>{item.description}</p>
                   </div>
                 </div>
-              </div>
+              ))}
             </div>
-          </div>
-        </section>
-
-
-        {product.benefits &&
-          product.benefits.length > 0 ? (
-          <section
-            id="benefits"
-            className="relative overflow-hidden bg-white px-4 py-12 sm:px-6 lg:px-8"
-          >
-            <div
-              aria-hidden="true"
-              className="
-    pointer-events-none
-    absolute
-    -right-24
-    top-8
-    z-0
-    h-[380px]
-    w-[420px]
-    opacity-[0.06]
-    blur-[4px]
-  "
-            >
-              <div
-                className="
-      absolute
-      right-10
-      top-8
-      h-[240px]
-      w-[95px]
-      rotate-[38deg]
-      rounded-[100%_0_100%_0]
-      bg-[#8f9991]
-    "
-              />
-
-              <div
-                className="
-      absolute
-      right-28
-      top-[125px]
-      h-[190px]
-      w-[72px]
-      rotate-[-32deg]
-      rounded-[100%_0_100%_0]
-      bg-[#8f9991]
-    "
-              />
-
-              <div
-                className="
-      absolute
-      right-2
-      top-[215px]
-      h-[165px]
-      w-[65px]
-      rotate-[42deg]
-      rounded-[100%_0_100%_0]
-      bg-[#8f9991]
-    "
-              />
-            </div>
-
-
-            <div className="mx-auto max-w-[1160px]">
-
-              <span className="nm-eyebrow">
-                Benefits
-              </span>
-
-              <h2
-                className="mt-3 text-3xl text-[#123529] sm:text-4xl"
-                style={{
-                  fontFamily: "var(--nm-serif)",
-                }}
-              >
-                Why choose ORINOCA NATURAL?
-              </h2>
-
-
-              <div
-                className={`mt-10 ${product.benefits.length === 1
-                  ? "flex justify-center"
-                  : "grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
-                  }`}
-              >
-
-                {product.benefits.map(
-                  (item, index) => (
-
-                    <div
-                      key={index}
-                      className={`
-                        group
-                        w-full
-                        ${(product.benefits?.length ?? 0) === 1
-                          ? "max-w-none"
-                          : "max-w-[420px] mx-auto"
-                        }
-                        rounded-[26px]
-                        border
-                        border-[#e7ece9]
-                        bg-[#fafafa]
-                        p-7
-                        transition-all
-                        duration-300
-                        hover:-translate-y-2
-                        hover:bg-white
-                        hover:shadow-[0_20px_50px_rgba(18,53,41,0.08)]
-                      `}
-                    >
-
-                      <div
-                        className="
-flex
-h-11
-w-11
-items-center
-justify-center
-rounded-full
-bg-[#edf5f1]
-text-xs
-font-semibold
-text-[#005746]
-"
-                      >
-                        0{index + 1}
-                      </div>
-
-
-                      <h3
-                        className="
-mt-5
-text-lg
-text-[#123529]
-"
-                        style={{
-                          fontFamily: "var(--nm-serif)"
-                        }}
-                      >
-                        {
-                          item.split(" ").slice(0, 3).join(" ")
-                        }
-                      </h3>
-
-
-                      <p
-                        className="
-mt-3
-text-sm
-leading-6
-text-[#5f6863]
-"
-                      >
-                        {
-                          item
-                        }
-                      </p>
-
-
-                    </div>
-
-                  )
-
-                )}
-
-              </div>
-
-            </div>
-
           </section>
 
-        ) : null}
+          {/* DETAILS ACCORDION + FORMULA HIGHLIGHTS */}
+          <section className={styles.section} id="details">
+            <div className={`${styles.wrap} ${styles.detailgrid}`}>
+              <div className={styles.detailside}>
+                <span className={styles.eyebrow}>Know your skincare</span>
+                <h2>About {currentProduct.name}</h2>
 
+                <div className={styles.accordion}>
+                  <details open>
+                    <summary>Product details</summary>
+                    <div className={styles.answer}>
+                      <p>
+                        {fullDescription ||
+                          `${currentProduct.name} by ORINOCA NATURAL is crafted with botanical care to fit seamlessly into your daily skincare routine.`}
+                      </p>
+                    </div>
+                  </details>
 
-
-        {product.ingredients &&
-          product.ingredients.length > 0 ? (
-          <section
-            id="ingredients"
-            className="bg-[#fafafa] px-4 py-12 sm:px-6 lg:px-8"
-          >
-
-            <div className="mx-auto max-w-[1100px]">
-
-              <span className="nm-eyebrow">
-                Ingredients
-              </span>
-
-              <h2
-                className="mt-3 text-3xl text-[#123529] sm:text-4xl"
-                style={{
-                  fontFamily:
-                    "var(--nm-serif)",
-                }}
-              >
-                Powered by nature
-              </h2>
-
-
-              <div
-                className={`mt-7 ${product.ingredients.length === 1
-                  ? "flex justify-center"
-                  : "grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
-                  }`}
-              >
-
-                {product.ingredients.map(
-                  (item, index) => (
-
-                    <div
-                      key={index}
-                      className={`
-    group
-    w-full
-    ${(product.ingredients?.length ?? 0) === 1
-                          ? "max-w-none"
-                          : "max-w-[520px] mx-auto"
-                        }
-    min-h-[340px]
-    rounded-[26px]
-    border
-    border-[#e7ece9]
-    bg-white
-    p-5
-    transition-all
-    duration-300
-    hover:-translate-y-2
-    hover:shadow-[0_20px_50px_rgba(18,53,41,0.08)]
-  `}
-                    >
-
-                      <div
-                        className="
-    flex
-    h-12
-    w-12
-    items-center
-    justify-center
-    rounded-full
-    bg-[#edf5f1]
-    text-xs
-    font-semibold
-    tracking-[0.15em]
-    text-[#005746]
-  "
-                      >
-                        0{index + 1}
+                  {benefits.length > 0 ? (
+                    <details>
+                      <summary>Benefits &amp; skin concerns</summary>
+                      <div className={styles.answer}>
+                        <ul>
+                          {benefitBarItems.map((item, idx) => (
+                            <li key={idx}>
+                              <strong>{item.title}:</strong> {item.description}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
+                    </details>
+                  ) : null}
 
+                  {ingredients.length > 0 ? (
+                    <details>
+                      <summary>Key ingredients</summary>
+                      <div className={styles.answer}>
+                        <p>
+                          {ingredients
+                            .map((item) => item.name)
+                            .filter(Boolean)
+                            .join(", ")}
+                          . Refer to packaging for full ingredient details.
+                        </p>
+                        <a href="#ingredients">
+                          Explore the key ingredients ↓
+                        </a>
+                      </div>
+                    </details>
+                  ) : null}
+
+                  {howToUse.length > 0 ? (
+                    <details>
+                      <summary>Usage directions &amp; precautions</summary>
+                      <div className={styles.answer}>
+                        <ul>
+                          {howToUse.map((step, idx) => (
+                            <li key={idx}>
+                              <strong>{step.title}</strong>
+                              {step.description ? ` — ${step.description}` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                        <p>
+                          Patch test before first use. For external use only.
+                          Avoid contact with eyes or broken skin.
+                        </p>
+                      </div>
+                    </details>
+                  ) : null}
+
+                  <details>
+                    <summary>Delivery &amp; returns</summary>
+                    <div className={styles.answer}>
+                      <p>
+                        Cash on Delivery is available across Pakistan with
+                        estimated delivery in 2–4 working days. Shipping charges
+                        or promotional discounts are confirmed at checkout.
+                      </p>
+                      <Link href="/shipping-returns">
+                        Read shipping &amp; returns policy ↗
+                      </Link>
+                    </div>
+                  </details>
+                </div>
+              </div>
+
+              <div className={styles.highlight}>
+                <span className={styles.eyebrow}>At a glance</span>
+                <h2>Formula highlights</h2>
+
+                <div className={styles.highlightbox}>
+                  <div>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13Z" />
+                      <path d="M9 15c0 2 1 3 3 3" />
+                    </svg>
+                    <strong>{currentProduct.category || "Skincare"}</strong>
+                    <small>Daily botanical care</small>
+                  </div>
+
+                  <div>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M20 4c-9 0-15 4-15 11a5 5 0 0 0 5 5c7 0 10-7 10-16Z" />
+                      <path d="M4 21 15 10" />
+                    </svg>
+                    <strong>Botanical extracts</strong>
+                    <small>Plant-inspired formula</small>
+                  </div>
+
+                  <div>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z" />
+                    </svg>
+                    <strong>
+                      {ingredients[0]?.name || "Clean formulation"}
+                    </strong>
+                    <small>Targeted skin support</small>
+                  </div>
+
+                  <div>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m12 2 8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-4Z" />
+                      <path d="m8 12 3 3 5-6" />
+                    </svg>
+                    <strong>Laboratory tested</strong>
+                    <small>Registered in Pakistan</small>
+                  </div>
+                </div>
+
+                <p className={styles.note}>
+                  Individual experiences vary. This product is cosmetic
+                  skincare designed for daily routine support.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* INGREDIENTS */}
+          {ingredients.length > 0 ? (
+            <section className={styles.section} id="ingredients">
+              <div className={styles.wrap}>
+                <div className={styles.center}>
+                  <span className={styles.eyebrow}>Inside the bottle</span>
+                  <h2>Nature meets skincare science</h2>
+                  <p>
+                    Featured ingredients selected to complement your daily
+                    skincare ritual.
+                  </p>
+                </div>
+
+                <div className={styles.ingredientgrid}>
+                  {ingredients.map((item, index) => (
+                    <article key={index} className={styles.ingredient}>
                       {item.image ? (
                         <img
                           src={item.image}
                           alt={item.name}
-                          className="
-                            mt-4
-                            h-[170px]
-                            w-[320px]
-                            max-w-full
-                            rounded-[20px]
-                            object-cover
-                            object-center
-                          "
+                          loading="lazy"
                         />
                       ) : null}
 
-
-                      <h3
-                        className="
-    mt-4
-    text-xl
-    text-[#123529]
-  "
-                        style={{
-                          fontFamily: "var(--nm-serif)"
-                        }}
-                      >
-                        {item.name}
-                      </h3>
-
-
-                      <p
-                        className="
-    mt-2
-    text-sm
-    leading-6
-    text-[#5f6863]
-  "
-                      >
-                        {item.description}
-                      </p>
-
-
-                      <div
-                        className="
-    mt-4
-    h-px
-    w-12
-    bg-[#d8c9a3]
-    transition-all
-    duration-300
-    group-hover:w-20
-  "
-                      />
-
-
-                    </div>
-
-                  ))}
-
-              </div>
-
-            </div>
-
-          </section>
-        ) : null}
-
-
-
-
-        {product.howToUse &&
-          product.howToUse.length > 0 ? (
-          <section
-            id="how-to-use"
-            className="bg-white px-4 py-12 sm:px-6 lg:px-8"
-          >
-
-            <div className="mx-auto max-w-[1160px]">
-
-              <span className="nm-eyebrow">
-                How To Use
-              </span>
-
-              <h2
-                className="mt-3 text-3xl text-[#123529] sm:text-4xl"
-                style={{
-                  fontFamily:
-                    "var(--nm-serif)",
-                }}
-              >
-                Simple steps for your routine
-              </h2>
-
-
-              <div
-                className={`mt-10 ${product.howToUse.length === 1
-                  ? "flex justify-center"
-                  : "grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
-                  }`}
-              >
-
-                {product.howToUse.map(
-                  (step, index) => (
-
-                    <div
-                      key={index}
-                      className={`
-    group
-    relative
-    flex
-    min-h-[340px]
-    w-full
-    ${(product.howToUse?.length ?? 0) === 1
-                          ? "max-w-none"
-                          : "max-w-[520px] mx-auto"
-                        }
-    flex-col
-    rounded-[26px]
-    border
-    border-[#e7ece9]
-    bg-white
-    p-5
-    transition-all
-    duration-300
-    hover:-translate-y-2
-    hover:shadow-[0_20px_50px_rgba(18,53,41,0.08)]
-  `}
-                    >
-
-                      <div
-                        className="
- absolute
- top-5
- right-5
- text-5xl
- font-serif
- text-[#edf0ed]
- "
-                      >
-                        0{index + 1}
+                      <div className={styles.copy}>
+                        <small>
+                          FEATURED INGREDIENT{" "}
+                          {String(index + 1).padStart(2, "0")}
+                        </small>
+                        <h3>{item.name}</h3>
+                        <p>{item.description}</p>
                       </div>
+                    </article>
+                  ))}
+                </div>
 
+                <p className={styles.note}>
+                  Featured ingredients only; check the product label for the
+                  complete formula.
+                </p>
+              </div>
+            </section>
+          ) : null}
+
+          {/* HOW TO USE / DAILY RITUAL */}
+          {howToUse.length > 0 ? (
+            <section
+              className={`${styles.section} ${styles.ritual}`}
+              id="how-to-use"
+            >
+              <div className={styles.wrap}>
+                <div className={styles.center}>
+                  <span className={styles.eyebrow}>Your everyday ritual</span>
+                  <h2>Four simple steps to care for your skin</h2>
+                  <p>
+                    A straightforward routine that makes it easy to include{" "}
+                    {currentProduct.name} in your daily skincare.
+                  </p>
+                </div>
+
+                <div className={styles.stepgrid}>
+                  {howToUse.map((step, index) => (
+                    <article
+                      key={index}
+                      className={styles.step}
+                      id={`step-${index + 1}`}
+                    >
                       {step.image ? (
                         <img
                           src={step.image}
                           alt={step.title}
-                          className="
-                            mb-5
-                            h-[170px]
-                            w-[320px]
-                            max-w-full
-                            rounded-[20px]
-                            object-cover
-                            object-center
-                          "
+                          loading="lazy"
                         />
                       ) : null}
-
-
-                      <span
-                        className="
-text-[10px]
-font-semibold
-uppercase
-tracking-[0.18em]
-text-[#005746]
-"
-                      >
-                        Step {String(index + 1).padStart(2, "0")}
+                      <span className={styles.num}>
+                        {String(index + 1).padStart(2, "0")}
                       </span>
-
-
-                      <h3
-                        className="
-mt-3
-text-xl
-text-[#123529]
-"
-                        style={{
-                          fontFamily: "var(--nm-serif)"
-                        }}
-                      >
-                        {step.title}
-                      </h3>
-
-
-                      <p
-                        className="
-mt-2
-text-sm
-leading-6
-text-[#5f6863]
-"
-                      >
-                        {step.description}
-                      </p>
-
-
-                      <div
-                        className="
-mt-4  
-h-px
-w-12
-bg-[#d8c9a3]
-group-hover:w-20
-transition-all
-duration-300
-"
-                      />
-
-
-                    </div>
-
+                      <div className={styles.copy}>
+                        <h3>{step.title}</h3>
+                        <p>{step.description}</p>
+                      </div>
+                    </article>
                   ))}
-
+                </div>
               </div>
+            </section>
+          ) : null}
 
-            </div>
-
-          </section>
-        ) : null}
-
-        {product.beforeAfter?.beforeImage && (
-          <section
-            id="results"
-            className="
-    mt-14
-    px-4
-    sm:px-6
-    lg:px-8
-  "
-          >
-
-            <div className="mx-auto max-w-[1160px]">
-
-
-              <span
-                className="
-        text-[11px]
-        uppercase
-        tracking-[0.35em]
-        font-semibold
-        text-[#005746]
-      "
-              >
-                Results
-              </span>
-
-
-              <h2
-                className="
-        mt-3
-        text-3xl
-        sm:text-5xl
-        text-[#123529]
-      "
-                style={{
-                  fontFamily: "var(--nm-serif)"
-                }}
-              >
-                Visible transformation with ORINOCA NATURAL
-              </h2>
-
-
-
-              <div
-                className="
-    mx-auto
-    mt-6
-    grid
-    max-w-[760px]
-    
-    gap-4
-    md:grid-cols-2
-  "
-              >
-
-
-                {/* BEFORE */}
-
-                <div
-                  className="
-    overflow-hidden
-    rounded-[24px]
-    border
-    border-[#edf0ed]
-    bg-white
-    shadow-[0_20px_50px_rgba(18,53,41,0.06)]
-  "
-                >
-
-                  <div className="relative">
-
-                    <span
-                      className="
-        absolute
-        left-5
-        top-5
-        z-10
-        rounded-full
-        bg-white/90
-        px-4
-        py-2
-        text-[10px]
-        font-semibold
-        uppercase
-        tracking-[0.25em]
-        text-[#123529]
-      "
-                    >
-                      Before
-                    </span>
-
-
-                    <img
-                      src={product.beforeAfter.beforeImage}
-                      alt="Before result"
-                      className="
-    mx-auto
-    block
-    h-[200px]
-    w-full
-    object-cover
-    object-center
-  "
-                    />
-
-                  </div>
-
-
-                  <div className="p-5">
-
-                    <h3
-                      className="
-        text-xl
-        text-[#123529]
-      "
-                      style={{
-                        fontFamily: "var(--nm-serif)"
-                      }}
-                    >
-                      Before starting routine
-                    </h3>
-
-
-                    <p
-                      className="
-        mt-3
-        text-sm
-        leading-7
-        text-[#5f6863]
-      "
-                    >
-                      Skin concerns, uneven texture and visible imperfections before starting a consistent skincare routine.
-                    </p>
-
-                  </div>
-
+          {/* BEFORE & AFTER RESULTS */}
+          {productData.beforeAfter?.beforeImage &&
+          productData.beforeAfter?.afterImage ? (
+            <section className={styles.section} id="results">
+              <div className={styles.wrap}>
+                <div className={styles.center}>
+                  <span className={styles.eyebrow}>Visible results</span>
+                  <h2>Consistent care, naturally radiant skin</h2>
+                  <p>
+                    {productData.beforeAfter.description ||
+                      "Real progress achieved through a dedicated daily botanical skincare routine."}
+                  </p>
                 </div>
 
+                <div className={styles.resultsGrid}>
+                  <article className={styles.resultCard}>
+                    <div className={styles.resultVisual}>
+                      <span className={styles.resultTag}>Before</span>
+                      <img
+                        src={productData.beforeAfter.beforeImage}
+                        alt="Before starting routine"
+                        loading="lazy"
+                      />
+                    </div>
+                    <div className={styles.resultBody}>
+                      <h3>Before starting routine</h3>
+                      <p>
+                        Dryness, dullness, and uneven-looking texture before
+                        introducing consistent botanical care.
+                      </p>
+                    </div>
+                  </article>
 
-
-
-                {/* AFTER */}
-
-                <div
-                  className="
-    overflow-hidden
-    rounded-[24px]
-    border
-    border-[#edf0ed]
-    bg-white
-    shadow-[0_20px_50px_rgba(18,53,41,0.06)]
-  "
-                >
-
-                  <div className="relative">
-
-                    <span
-                      className="
-        absolute
-        left-5
-        top-5
-        z-10
-        rounded-full
-        bg-[#005746]
-        px-4
-        py-2
-        text-[10px]
-        font-semibold
-        uppercase
-        tracking-[0.25em]
-        text-white
-      "
-                    >
-                      After
-                    </span>
-
-
-                    <img
-                      src={product.beforeAfter.afterImage}
-                      alt="After result"
-                      className="
-    mx-auto
-    block
-    h-[200px]
-    w-full
-    object-cover
-    object-center
-  "
-                    />
-
-                  </div>
-
-
-                  <div className="p-5">
-
-                    <h3
-                      className="
-        text-xl
-        text-[#123529]
-      "
-                      style={{
-                        fontFamily: "var(--nm-serif)"
-                      }}
-                    >
-                      Visible improvement
-                    </h3>
-
-
-                    <p
-                      className="
-        mt-3
-        text-sm
-        leading-7
-        text-[#5f6863]
-      "
-                    >
-                      {product.beforeAfter.description}
-                    </p>
-
-                  </div>
-
+                  <article className={styles.resultCard}>
+                    <div className={styles.resultVisual}>
+                      <span
+                        className={`${styles.resultTag} ${styles.resultTagAfter}`}
+                      >
+                        After
+                      </span>
+                      <img
+                        src={productData.beforeAfter.afterImage}
+                        alt="Visible improvement after routine"
+                        loading="lazy"
+                      />
+                    </div>
+                    <div className={styles.resultBody}>
+                      <h3>Visible improvement</h3>
+                      <p>
+                        {productData.beforeAfter.description ||
+                          "Smoother, hydrated, and healthier-looking radiance with regular daily use."}
+                      </p>
+                    </div>
+                  </article>
                 </div>
-
-
               </div>
+            </section>
+          ) : null}
 
+          {/* CUSTOMER REVIEWS (12 REVIEWS + RATING DISTRIBUTION + MODAL) */}
+          <ProductReviews productName={currentProduct.name} />
+        </ProductExperience>
+
+        {/* FAQ */}
+        <section className={styles.section} id="faq">
+          <div className={`${styles.wrap} ${styles.faqwrap}`}>
+            <div className={styles.center}>
+              <span className={styles.eyebrow}>Good to know</span>
+              <h2>Frequently asked questions</h2>
             </div>
 
-
-          </section>
-        )}
-
-
-        {product.story ? (
-          <section
-            id="our-story"
-            className="
-              mt-24
-              rounded-[36px]
-              bg-[#f8f7f3]
-              px-6
-              py-24
-              sm:px-10
-              lg:px-16
-            "
-          >
-
-            <div
-              className="
-        mx-auto
-        max-w-[900px]
-        text-center
-      "
-            >
-
-              <span
-                className="
-          text-[11px]
-          font-semibold
-          uppercase
-          tracking-[0.35em]
-          text-[#005746]
-        "
-              >
-                Our Story
-              </span>
-
-
-              <h2
-                className="
-                  mt-5
-                  text-4xl
-                  sm:text-5xl
-                  text-[#123529]
-                "
-                style={{
-                  fontFamily: "var(--nm-serif)"
-                }}
-              >
-                Inspired by nature, created for your skin
-              </h2>
-
-
-              <p
-                className="
-                  max-w-4xl
-                  mt-10
-                  text-[15px]
-                  leading-9
-                  text-[#59635e]
-                  sm:text-base
-                "
-              >
-                {product.story}
-              </p>
-
-              <div className="mt-10 h-px w-24 mx-auto bg-[#d8c9a3]" />
-
-
-            </div>
-
-          </section>
-        ) : null}
-
-        <section className="border-t border-[#edf0ed] bg-[#fafafa] px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
-          <div className="mx-auto max-w-[1160px]">
-            <div className="border-b border-[#d8e2dd]">
-              <div className="flex gap-6 overflow-x-auto text-sm font-medium text-[#737873] [scrollbar-width:none]">
-                <span className="shrink-0 border-b-2 border-[#d4af37] pb-3 text-[#123529]">
-                  Description
-                </span>
-              </div>
-            </div>
-
-            {fullDescription ? (
-              <div className="max-w-[820px] py-7 text-[14px] leading-7 text-[#5b605d] sm:py-8">
-                <p>
-                  {fullDescription}
-                </p>
-              </div>
-            ) : null}
+            {dynamicFaqs.map((faq, index) => (
+              <details key={index}>
+                <summary>{faq.question}</summary>
+                <div className={styles.answer}>{faq.answer}</div>
+              </details>
+            ))}
           </div>
         </section>
 
-        {relatedProducts.length > 0 ? (
-          <section className="bg-white px-4 py-12 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-            <div className="mx-auto max-w-[1160px]">
-              <div className="text-center">
-                <span className="nm-eyebrow">
-                  Complete your ritual
-                </span>
+        {/* OUR STORY */}
+        {productData.story ? (
+          <section className={styles.section} id="our-story">
+            <div className={`${styles.wrap} ${styles.story}`}>
+              {primaryStoryImage ? (
+                <img
+                  className={styles.storyimg}
+                  src={primaryStoryImage}
+                  alt={currentProduct.name}
+                  loading="lazy"
+                />
+              ) : null}
 
-                <h2
-                  className="mt-3 text-3xl text-[#123529] sm:text-4xl"
-                  style={{
-                    fontFamily:
-                      "var(--nm-serif)",
-                  }}
+              <div>
+                <span className={styles.eyebrow}>The Orinoca philosophy</span>
+                <h2>Inspired by nature. Made for everyday care.</h2>
+                <p>{productData.story}</p>
+                <Link
+                  className={`${styles.btn} ${styles.btnOutline}`}
+                  href="/shop"
                 >
-                  You may also like
-                </h2>
-              </div>
-
-              <div className="mx-auto mt-8 grid max-w-[720px] gap-5 sm:grid-cols-2">
-                {relatedProducts.map(
-                  (related) => {
-                    const relatedImage =
-                      related.images?.[0] ||
-                      "";
-
-                    return (
-                      <article
-                        key={String(
-                          related._id
-                        )}
-                        className="overflow-hidden rounded-[20px] border border-[#edf0ed] bg-white transition hover:-translate-y-1 hover:shadow-[0_18px_45px_rgba(18,53,41,0.08)]"
-                      >
-                        <div className="relative flex h-[225px] items-center justify-center overflow-hidden bg-white p-3">
-                          {related.badge ? (
-                            <span className="absolute left-4 top-4 z-10 rounded-full bg-[#005746] px-3 py-1.5 text-[8px] font-bold uppercase tracking-[0.08em] text-white">
-                              {
-                                related.badge
-                              }
-                            </span>
-                          ) : null}
-
-                          {relatedImage ? (
-                            <img
-                              src={
-                                relatedImage
-                              }
-                              alt={
-                                related.name
-                              }
-                              className="block h-auto w-auto max-h-[210px] max-w-[90%] object-contain object-center"
-                            />
-                          ) : (
-                            <div className="grid h-[150px] w-[130px] place-items-center rounded-xl bg-[#f4f6f4] text-sm font-semibold text-[#123529]">
-                              ORINOCA
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="p-5">
-                          {related.category ? (
-                            <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#769087]">
-                              {
-                                related.category
-                              }
-                            </p>
-                          ) : null}
-
-                          <h3 className="mt-2 text-lg font-semibold text-[#123529]">
-                            {related.name}
-                          </h3>
-
-                          {related.shortDescription ? (
-                            <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-[#68716b]">
-                              {
-                                related.shortDescription
-                              }
-                            </p>
-                          ) : null}
-
-                          <p className="mt-3 text-lg font-semibold text-[#005746]">
-                            {formatPrice(
-                              related.price
-                            )}
-                          </p>
-
-                          <Link
-                            href={`/products/${related.slug}`}
-                            className="mt-4 block rounded-full bg-[#005746] px-5 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-[#003f33]"
-                          >
-                            View Product
-                          </Link>
-                        </div>
-                      </article>
-                    );
-                  }
-                )}
+                  Explore our collection
+                </Link>
               </div>
             </div>
           </section>
