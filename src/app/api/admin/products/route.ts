@@ -55,6 +55,10 @@ const productSchema = z.object({
     .optional()
     .or(z.literal("")),
 
+  images: z
+    .array(z.string().trim())
+    .optional(),
+
   isActive: z
     .boolean()
     .default(true),
@@ -175,6 +179,30 @@ const productSchema = z.object({
       description: "",
     }),
 });
+
+function normalizeProductImages(
+  images?: string[],
+  imageUrl?: string
+) {
+  if (Array.isArray(images)) {
+    const seen = new Set<string>();
+    const cleaned: string[] = [];
+
+    for (const item of images) {
+      const trimmed = item.trim();
+
+      if (trimmed && !seen.has(trimmed)) {
+        seen.add(trimmed);
+        cleaned.push(trimmed);
+      }
+    }
+
+    return cleaned;
+  }
+
+  const single = imageUrl?.trim();
+  return single ? [single] : undefined;
+}
 
 function createSlug(value: string) {
   return value
@@ -499,11 +527,10 @@ export async function POST(
           data.stock,
 
         images:
-          data.imageUrl
-            ? [
-              data.imageUrl,
-            ]
-            : [],
+          normalizeProductImages(
+            data.images,
+            data.imageUrl
+          ) ?? [],
 
         isActive:
           data.isActive,
@@ -804,13 +831,17 @@ export async function PATCH(
     existingProduct.beforeAfter =
       data.beforeAfter;
 
+    const resolvedImages =
+      normalizeProductImages(
+        data.images,
+        data.imageUrl
+      );
+
     if (
-      data.imageUrl
+      resolvedImages !== undefined
     ) {
       existingProduct.images =
-        [
-          data.imageUrl,
-        ];
+        resolvedImages;
     }
 
     await existingProduct.save();

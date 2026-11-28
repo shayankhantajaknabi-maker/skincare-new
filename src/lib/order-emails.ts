@@ -585,3 +585,25 @@ export async function sendOrderStatusEmail(
     );
   }
 }
+export async function sendAbandonedCheckoutEmail(checkout: {
+  _id: unknown;
+  checkoutId: string;
+  customer: { name: string; email: string };
+  items: EmailOrderItem[];
+  total: number;
+}) {
+  if (!checkout.customer.email) return;
+  const resend = getResend();
+  if (!resend) throw new Error("RESEND_API_KEY is missing");
+  const storeUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || "https://orinocanatural.com").replace(/\/$/, "");
+  const html = emailLayout(`
+    <h1 style="margin:0 0 14px;font-size:26px;color:#17352d;">You left something behind</h1>
+    <p style="line-height:1.7;color:#68716d;">Hi ${escapeHtml(checkout.customer.name || "there")}, your ORINOCA NATURAL checkout is still waiting. If you would still like these products, you can return to your checkout.</p>
+    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">${itemsHtml(checkout.items)}</table>
+    <p style="margin:22px 0;font-size:18px;font-weight:700;color:#073c31;">Checkout total: ${money(checkout.total)}</p>
+    <a href="${storeUrl}/checkout" style="display:inline-block;padding:14px 22px;border-radius:12px;background:#073c31;color:#fff;text-decoration:none;font-weight:700;">Return to checkout</a>
+    <p style="margin-top:24px;color:#68716d;font-size:12px;line-height:1.6;">This is a one-time reminder. If you have already completed your order, please disregard this email.</p>
+  `);
+  const { error } = await resend.emails.send({ from: getFromEmail(), to: [checkout.customer.email], subject: "Your ORINOCA NATURAL checkout is waiting", html }, { idempotencyKey: `abandoned-checkout/${checkout.checkoutId}` });
+  if (error) throw new Error(`Abandoned checkout email failed: ${error.message}`);
+}

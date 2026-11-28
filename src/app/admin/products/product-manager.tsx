@@ -80,6 +80,13 @@ type Product = {
     description: string;
   };
 };
+
+type ProductImageItem = {
+  id: string;
+  url: string;
+  preview: string;
+  file?: File | null;
+};
 const initialForm = {
   name: "",
 
@@ -263,12 +270,9 @@ export default function ProductManager() {
     );
 
   const [
-    imageFile,
-    setImageFile,
-  ] =
-    useState<File | null>(
-      null
-    );
+    productImages,
+    setProductImages,
+  ] = useState<ProductImageItem[]>([]);
 
   const [
     beforeImageFile,
@@ -291,11 +295,6 @@ export default function ProductManager() {
   const [
     afterImagePreview,
     setAfterImagePreview,
-  ] = useState("");
-
-  const [
-    imagePreview,
-    setImagePreview,
   ] = useState("");
 
   const [
@@ -383,14 +382,21 @@ export default function ProductManager() {
     }));
   }
 
+  function revokeBlobPreview(preview: string) {
+    if (preview.startsWith("blob:")) {
+      URL.revokeObjectURL(preview);
+    }
+  }
+
   function resetForm() {
     setEditingId(null);
 
     setForm(initialForm);
 
-    setImageFile(null);
-
-    setImagePreview("");
+    setProductImages((current) => {
+      current.forEach((item) => revokeBlobPreview(item.preview));
+      return [];
+    });
 
     setIngredientImageFiles({});
 
@@ -410,18 +416,28 @@ export default function ProductManager() {
   function startEditing(
     product: Product
   ) {
-    const currentImage =
-      product.images?.[0] || "";
+    const existingImages = Array.isArray(product.images)
+      ? product.images.filter(
+          (item): item is string =>
+            typeof item === "string" && item.trim() !== ""
+        )
+      : [];
+
+    const currentImage = existingImages[0] || "";
 
     setEditingId(
       product._id
     );
 
-    setImageFile(null);
-
-    setImagePreview(
-      currentImage
-    );
+    setProductImages((current) => {
+      current.forEach((item) => revokeBlobPreview(item.preview));
+      return existingImages.map((url, index) => ({
+        id: `existing-${index}-${url}`,
+        url,
+        preview: url,
+        file: null,
+      }));
+    });
 
     setMessage("");
 
@@ -555,69 +571,73 @@ export default function ProductManager() {
     event:
       ChangeEvent<HTMLInputElement>
   ) {
-    const file =
-      event.target.files?.[0] ||
-      null;
+    const files = Array.from(
+      event.target.files || []
+    );
 
-    if (!file) {
+    if (files.length === 0) {
       return;
     }
 
-    setImageFile(file);
+    const newItems: ProductImageItem[] =
+      files.map((file, index) => ({
+        id: `new-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}`,
+        url: "",
+        preview: URL.createObjectURL(file),
+        file,
+      }));
 
-    setImagePreview(
-      URL.createObjectURL(
-        file
-      )
-    );
+    setProductImages((current) => [
+      ...current,
+      ...newItems,
+    ]);
+
+    event.target.value = "";
   }
 
+  function removeProductImage(id: string) {
+    setProductImages((current) => {
+      const target = current.find((item) => item.id === id);
+      if (target) {
+        revokeBlobPreview(target.preview);
+      }
+      return current.filter((item) => item.id !== id);
+    });
+  }
 
+  function makeMainProductImage(id: string) {
+    setProductImages((current) => {
+      const index = current.findIndex((item) => item.id === id);
+      if (index <= 0) {
+        return current;
+      }
+      const selected = current[index];
+      return [
+        selected,
+        ...current.slice(0, index),
+        ...current.slice(index + 1),
+      ];
+    });
+  }
 
-  async function uploadImage() {
-    if (!imageFile) {
-      return form.imageUrl;
+  async function uploadProductImages() {
+    if (productImages.length === 0) {
+      return [] as string[];
     }
 
-    const uploadData =
-      new FormData();
-
-    uploadData.append(
-      "image",
-      imageFile
+    const uploaded = await Promise.all(
+      productImages.map((item) =>
+        uploadCustomImage(
+          item.file || null,
+          item.url
+        )
+      )
     );
 
-    const response =
-      await fetch(
-        "/api/admin/uploads",
-        {
-          method: "POST",
-          body: uploadData,
-        }
-      );
-
-    const data =
-      await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.message ||
-        "Image upload failed."
-      );
-    }
-
-    const url =
-      data.url ||
-      data.imageUrl ||
-      data.secure_url;
-
-    if (!url) {
-      throw new Error(
-        "Image upload did not return a URL."
-      );
-    }
-
-    return url as string;
+    return uploaded.filter(
+      (url): url is string =>
+        typeof url === "string" && url.trim() !== ""
+    );
   }
 
 
@@ -681,8 +701,8 @@ export default function ProductManager() {
     setMessage("");
 
     try {
-      const uploadedImageUrl =
-        await uploadImage();
+      const uploadedImages =
+        await uploadProductImages();
 
       const uploadedBeforeImage =
         await uploadCustomImage(
@@ -795,7 +815,9 @@ export default function ProductManager() {
           ),
 
         imageUrl:
-          uploadedImageUrl,
+          uploadedImages[0] || "",
+
+        images: uploadedImages,
 
         isActive:
           form.isActive,
@@ -990,6 +1012,12 @@ export default function ProductManager() {
                 imageUrl:
                   product.images?.[0] ||
                   "",
+
+                images: Array.isArray(
+                  product.images
+                )
+                  ? product.images
+                  : [],
 
                 isActive:
                   !product.isActive,
@@ -2340,12 +2368,11 @@ export default function ProductManager() {
 
                   <div>
                     <h3 className="text-sm font-semibold">
-                      Product Image
+                      Product Images
                     </h3>
 
                     <p className="text-xs text-[#8a938f]">
-                      Upload product
-                      imagery
+                      Upload one or more product images
                     </p>
                   </div>
 
@@ -2356,6 +2383,7 @@ export default function ProductManager() {
 
                   <input
                     type="file"
+                    multiple
                     accept="image/png,image/jpeg,image/webp"
                     onChange={
                       handleImageChange
@@ -2364,46 +2392,62 @@ export default function ProductManager() {
                   />
 
                   <p className="mt-3 text-xs text-[#909894]">
-                    PNG, JPG or
-                    WEBP.
+                    PNG, JPG or WEBP. Select multiple images at once or add more anytime.
                   </p>
 
                 </label>
 
 
-                {imagePreview ? (
-                  <div className="mt-4 flex items-center gap-4 rounded-[20px] border border-[#123529]/10 bg-[#f6f3eb] p-4">
+                {productImages.length > 0 ? (
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {productImages.map((item, index) => (
+                      <div
+                        key={item.id}
+                        className="group relative flex flex-col overflow-hidden rounded-[18px] border border-[#123529]/12 bg-[#f6f3eb] p-2.5"
+                      >
+                        <div className="relative grid h-28 w-full place-items-center overflow-hidden rounded-xl bg-white">
+                          <img
+                            src={item.preview}
+                            alt={`Product preview ${index + 1}`}
+                            className="h-full w-full object-contain p-2"
+                          />
 
-                    <div className="grid h-28 w-28 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white">
+                          {index === 0 ? (
+                            <span className="absolute left-2 top-2 rounded-full bg-[#073c31] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-white">
+                              Main
+                            </span>
+                          ) : null}
+                        </div>
 
-                      <img
-                        src={
-                          imagePreview
-                        }
-                        alt="Product preview"
-                        className="h-full w-full object-contain p-2"
-                      />
+                        <div className="mt-2 flex items-center justify-between gap-1.5">
+                          {index > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                makeMainProductImage(item.id)
+                              }
+                              className="rounded-lg border border-[#123529]/15 bg-white px-2 py-1 text-[10px] font-semibold text-[#123529] transition hover:bg-[#edf3ef]"
+                            >
+                              Make Main
+                            </button>
+                          ) : (
+                            <span className="text-[10px] font-medium text-[#6f7974]">
+                              Cover image
+                            </span>
+                          )}
 
-                    </div>
-
-
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.15em] text-[#8a938f]">
-                        Preview
-                      </p>
-
-                      <p className="mt-2 text-lg font-semibold">
-                        {form.name ||
-                          "Product"}
-                      </p>
-
-                      <p className="mt-1 text-xs text-[#79827e]">
-                        {
-                          form.category
-                        }
-                      </p>
-                    </div>
-
+                          <button
+                            type="button"
+                            onClick={() =>
+                              removeProductImage(item.id)
+                            }
+                            className="rounded-lg border border-red-200 bg-white px-2 py-1 text-[10px] font-semibold text-red-700 transition hover:bg-red-50"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 ) : null}
 

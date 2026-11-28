@@ -7017,3 +7017,2047 @@ canvas {
     display: none;
   }
 }
+
+
+
+/* =========================================================
+   ORINOCA PREMIUM HOMEPAGE HERO CAROUSEL
+========================================================= */
+.orinoca-premium-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 650px;
+  background:
+    radial-gradient(ellipse at 78% 48%, rgba(222, 210, 185, .36), transparent 42%),
+    linear-gradient(112deg, #fffdf8 0%, #f8f4eb 54%, #eee8dc 100%);
+  color: #123d32;
+}
+
+.orinoca-premium-hero-inner {
+  width: min(1440px, calc(100% - 100px));
+  min-height: 650px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(36px, 5vw, 82px);
+  padding: 62px 0 78px;
+}
+
+.orinoca-premium-hero-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 610px;
+  padding: 8px 0;
+}
+
+.orinoca-premium-eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #496b57;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .17em;
+  line-height: 1.8;
+}
+
+.orinoca-premium-eyebrow > span {
+  width: 30px;
+  height: 1px;
+  background: #b38b3e;
+}
+
+.orinoca-premium-eyebrow i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #b38b3e;
+}
+
+.orinoca-premium-slide-kicker {
+  margin: 42px 0 12px;
+  color: #a17b38;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+
+.orinoca-premium-hero-copy h1 {
+  max-width: 650px;
+  margin: 0;
+  color: #123d32;
+  font-family: var(--nm-serif, Georgia, serif);
+  font-size: clamp(48px, 5.5vw, 76px);
+  font-weight: 500;
+  letter-spacing: -.055em;
+  line-height: .99;
+}
+
+.orinoca-premium-hero-copy h1 em {
+  color: #64806a;
+  font-weight: 400;
+}
+
+.orinoca-premium-description {
+  max-width: 490px;
+  margin: 24px 0 0;
+  color: #646b62;
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.orinoca-premium-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.orinoca-premium-primary,
+.orinoca-premium-secondary {
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 23px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .035em;
+  transition: transform .25s ease, background .25s ease, color .25s ease;
+}
+
+.orinoca-premium-primary {
+  background: #123d32;
+  color: #fffdf8;
+  box-shadow: 0 13px 25px rgba(18, 61, 50, .16);
+}
+
+.orinoca-premium-primary span {
+  color: #e2c27b;
+  font-size: 17px;
+}
+
+.orinoca-premium-secondary {
+  border: 1px solid rgba(18, 61, 50, .28);
+  color: #123d32;
+  background: rgba(255,255,255,.35);
+}
+
+.orinoca-premium-primary:hover,
+.orinoca-premium-secondary:hover {
+  transform: translateY(-3px);
+}
+
+.orinoca-premium-secondary:hover {
+  background: #fff;
+}
+
+.orinoca-premium-proof {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 490px;
+  gap: 18px;
+  margin-top: 42px;
+  border-top: 1px solid rgba(18, 61, 50, .15);
+  padding-top: 19px;
+}
+
+.orinoca-premium-proof div {
+  display: grid;
+  gap: 5px;
+}
+
+.orinoca-premium-proof strong {
+  color: #234f40;
+  font-family: var(--nm-serif, Georgia, serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.orinoca-premium-proof span {
+  color: #85877e;
+  font-size: 10px;
+}
+
+.orinoca-premium-stage {
+  position: relative;
+  min-width: 0;
+  padding: 12px 0 0;
+}
+
+.orinoca-premium-stage-glow {
+  position: absolute;
+  inset: 10% 4% 14%;
+  border-radius: 50%;
+  background: rgba(190, 166, 116, .23);
+  filter: blur(55px);
+}
+
+.orinoca-premium-stage-frame {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  aspect-ratio: 1.2 / 1;
+  border: 1px solid rgba(255,255,255,.8);
+  background: #e9e2d5;
+  box-shadow: 0 32px 80px -45px rgba(33, 49, 38, .42);
+}
+
+.orinoca-premium-slide-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transform: scale(1.035);
+  transition: opacity .9s ease, transform 6.4s ease;
+}
+
+.orinoca-premium-slide-image.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.orinoca-premium-stage-caption {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  z-index: 2;
+  display: grid;
+  gap: 4px;
+  border: 1px solid rgba(255,255,255,.6);
+  padding: 11px 15px;
+  background: rgba(255, 253, 248, .82);
+  color: #214638;
+  backdrop-filter: blur(12px);
+}
+
+.orinoca-premium-stage-caption span {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .2em;
+}
+
+.orinoca-premium-stage-caption strong {
+  font-family: var(--nm-serif, Georgia, serif);
+  font-size: 16px;
+  letter-spacing: .08em;
+}
+
+.orinoca-premium-controls {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 22px;
+}
+
+.orinoca-premium-controls > button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(18,61,50,.22);
+  border-radius: 50%;
+  background: transparent;
+  color: #214638;
+  cursor: pointer;
+  transition: color .2s ease, background .2s ease, border-color .2s ease;
+}
+
+.orinoca-premium-controls > button:hover {
+  border-color: #123d32;
+  background: #123d32;
+  color: white;
+}
+
+.orinoca-premium-controls > button span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.orinoca-premium-dots {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.orinoca-premium-dots button {
+  width: 8px;
+  height: 8px;
+  border: 1px solid #a58a55;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease;
+}
+
+.orinoca-premium-dots button.is-active {
+  transform: scale(1.25);
+  background: #a58a55;
+}
+
+.orinoca-premium-slide-count {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #8b887d;
+  font-size: 9px;
+  letter-spacing: .1em;
+}
+
+.orinoca-premium-slide-count i {
+  width: 22px;
+  height: 1px;
+  background: #bca36f;
+}
+
+.orinoca-premium-bottom-line {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #d6bf8d, #7b947c, #d6bf8d);
+  opacity: .65;
+}
+
+@media (max-width: 980px) {
+  .orinoca-premium-hero-inner {
+    width: min(100% - 56px, 760px);
+    grid-template-columns: 1fr;
+    gap: 38px;
+    padding: 54px 0 64px;
+  }
+
+  .orinoca-premium-hero-copy {
+    max-width: 680px;
+  }
+
+  .orinoca-premium-slide-kicker {
+    margin-top: 28px;
+  }
+
+  .orinoca-premium-stage {
+    width: min(100%, 700px);
+    margin: 0 auto;
+  }
+
+  .orinoca-premium-stage-frame {
+    aspect-ratio: 1.45 / 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .orinoca-premium-hero {
+    min-height: auto;
+  }
+
+  .orinoca-premium-hero-inner {
+    width: calc(100% - 36px);
+    gap: 28px;
+    padding: 34px 0 48px;
+  }
+
+  .orinoca-premium-eyebrow {
+    gap: 7px;
+    font-size: 8px;
+    letter-spacing: .1em;
+  }
+
+  .orinoca-premium-slide-kicker {
+    margin: 26px 0 9px;
+    font-size: 9px;
+  }
+
+  .orinoca-premium-hero-copy h1 {
+    font-size: clamp(43px, 12vw, 58px);
+    line-height: 1;
+  }
+
+  .orinoca-premium-description {
+    margin-top: 17px;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .orinoca-premium-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin-top: 22px;
+  }
+
+  .orinoca-premium-primary,
+  .orinoca-premium-secondary {
+    width: 100%;
+    min-height: 49px;
+  }
+
+  .orinoca-premium-proof {
+    gap: 10px;
+    margin-top: 26px;
+    padding-top: 15px;
+  }
+
+  .orinoca-premium-proof strong {
+    font-size: 12px;
+  }
+
+  .orinoca-premium-proof span {
+    font-size: 9px;
+    line-height: 1.4;
+  }
+
+  .orinoca-premium-stage-frame {
+    aspect-ratio: .98 / 1;
+  }
+
+  .orinoca-premium-stage-caption {
+    right: 10px;
+    bottom: 10px;
+    padding: 8px 10px;
+  }
+
+  .orinoca-premium-stage-caption strong {
+    font-size: 13px;
+  }
+
+  .orinoca-premium-controls {
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .orinoca-premium-controls > button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .orinoca-premium-dots {
+    gap: 9px;
+  }
+
+  .orinoca-premium-slide-count {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orinoca-premium-slide-image,
+  .orinoca-premium-primary,
+  .orinoca-premium-secondary {
+    transition: none;
+  }
+}
+
+
+
+/* ORINOCA NATURAL - PREMIUM FULL WIDTH HERO */
+
+.onx-hero {
+  position: relative;
+  width: 100%;
+  height: min(78vh, 850px);
+  min-height: 580px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #f8eee5;
+}
+
+.onx-hero-media,
+.onx-hero-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.onx-hero-slide {
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(1.035);
+  transition:
+    opacity 1s ease,
+    transform 7s ease,
+    visibility 1s;
+}
+
+.onx-hero-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1);
+  z-index: 1;
+}
+
+.onx-hero-image {
+  object-fit: cover;
+  object-position: center;
+}
+
+.onx-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    0deg,
+    rgba(8, 25, 15, 0.27) 0%,
+    rgba(8, 25, 15, 0.04) 25%,
+    transparent 55%
+  );
+}
+
+.onx-hero-topline {
+  position: absolute;
+  top: 32px;
+  left: 5%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  color: #06452f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-shadow: 0 1px 8px rgba(255,255,255,.65);
+}
+
+.onx-hero-separator {
+  width: 30px;
+  height: 1px;
+  background: #b78a3d;
+}
+
+.onx-hero-bottom {
+  position: absolute;
+  z-index: 5;
+  left: 5%;
+  right: 5%;
+  bottom: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.onx-hero-caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-shadow: 0 2px 8px rgba(0,0,0,.4);
+}
+
+.onx-hero-caption-line {
+  display: block;
+  width: 32px;
+  height: 1px;
+  background: #d4a84f;
+}
+
+.onx-hero-shop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: 54px;
+  padding: 0 25px;
+  border: 1px solid #d9b56d;
+  border-radius: 3px;
+  background: #06452f;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  text-decoration: none;
+  box-shadow: 0 8px 25px rgba(0,0,0,.13);
+  transition: background .3s ease, transform .3s ease;
+}
+
+.onx-hero-shop:hover {
+  background: #0a6544;
+  transform: translateY(-3px);
+}
+
+.onx-hero-shop-arrow {
+  font-size: 19px;
+  color: #e6c27d;
+}
+
+.onx-hero-navigation {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.onx-hero-arrow {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 50%;
+  background: rgba(0,0,0,.13);
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+  transition: .3s ease;
+  backdrop-filter: blur(8px);
+}
+
+.onx-hero-arrow:hover {
+  background: #06452f;
+  border-color: #d9b56d;
+}
+
+.onx-hero-dots {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.onx-hero-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: .3s ease;
+}
+
+.onx-hero-dot.is-active {
+  width: 27px;
+  border-radius: 10px;
+  background: #d9b56d;
+  border-color: #d9b56d;
+}
+
+.onx-hero-progress {
+  position: absolute;
+  z-index: 6;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: rgba(255,255,255,.3);
+}
+
+.onx-hero-progress > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: #c69b4e;
+  animation: onxHeroProgress 6s linear forwards;
+}
+
+.onx-hero-progress > span.is-paused {
+  animation-play-state: paused;
+}
+
+@keyframes onxHeroProgress {
+  to { transform: scaleX(1); }
+}
+
+/* TABLET */
+
+@media (max-width: 900px) {
+  .onx-hero {
+    height: 65vh;
+    min-height: 460px;
+  }
+
+  .onx-hero-bottom {
+    left: 3%;
+    right: 3%;
+    bottom: 24px;
+    gap: 12px;
+  }
+
+  .onx-hero-caption {
+    font-size: 9px;
+    letter-spacing: 1.5px;
+  }
+
+  .onx-hero-shop {
+    min-height: 46px;
+    padding: 0 15px;
+    gap: 10px;
+    font-size: 11px;
+  }
+
+  .onx-hero-navigation {
+    gap: 10px;
+  }
+
+  .onx-hero-arrow {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .onx-hero {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1672 / 940;
+  }
+
+  .onx-hero-image {
+    object-fit: contain;
+  }
+
+  .onx-hero-shade {
+    background: linear-gradient(
+      0deg,
+      rgba(5, 30, 18, .58),
+      transparent 35%
+    );
+  }
+
+  .onx-hero-topline {
+    top: 12px;
+    left: 14px;
+    gap: 7px;
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+
+  .onx-hero-separator {
+    width: 12px;
+  }
+
+  .onx-hero-bottom {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .onx-hero-caption {
+    display: none;
+  }
+
+  .onx-hero-shop {
+    min-height: 35px;
+    padding: 0 11px;
+    gap: 8px;
+    font-size: 10px;
+  }
+
+  .onx-hero-shop-arrow {
+    font-size: 14px;
+  }
+
+  .onx-hero-navigation {
+    gap: 8px;
+  }
+
+  .onx-hero-arrow {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+
+  .onx-hero-dots {
+    gap: 6px;
+  }
+
+  .onx-hero-dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  .onx-hero-dot.is-active {
+    width: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onx-hero-slide,
+  .onx-hero-shop,
+  .onx-hero-arrow {
+    transition: none;
+  }
+
+  .onx-hero-progress > span {
+    animation: none;
+  }
+}
+
+
+
+
+
+
+/* ORINOCA NATURAL - PREMIUM FULL WIDTH HERO */
+
+.onx-hero {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: clamp(560px, 56.25vw, 850px) !important;
+  min-height: 560px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  isolation: isolate;
+  background: #f8eee5 !important;
+}
+
+.onx-hero-media {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 0;
+}
+
+.onx-hero-slide {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(1.015);
+  transition: opacity 900ms ease, transform 6s ease;
+}
+
+.onx-hero-slide.is-active {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: scale(1) !important;
+  z-index: 2 !important;
+}
+
+.onx-hero-image {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+}
+
+.onx-hero-shade,
+.onx-hero-topline,
+.onx-hero-caption {
+  display: none !important;
+}
+
+.onx-hero-bottom {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 28px !important;
+  z-index: 10 !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  pointer-events: none;
+}
+
+.onx-hero-shop {
+  position: absolute !important;
+  left: 5% !important;
+  bottom: 0 !important;
+  min-height: 50px !important;
+  padding: 0 28px !important;
+  border-radius: 50px !important;
+  background: #06452f !important;
+  color: #fff !important;
+  border: 1px solid #c69b4e !important;
+  pointer-events: auto !important;
+}
+
+.onx-hero-navigation {
+  display: flex !important;
+  align-items: center;
+  gap: 18px;
+  pointer-events: auto !important;
+}
+
+.onx-hero-arrow {
+  background: rgba(0, 60, 40, .85) !important;
+  border-color: #d9b56d !important;
+}
+
+.onx-hero-progress {
+  z-index: 11 !important;
+}
+
+/* TABLET */
+
+@media (max-width: 900px) {
+  .onx-hero {
+    height: 62vw !important;
+    min-height: 430px !important;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .onx-hero {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 4 / 5 !important;
+  }
+
+  .onx-hero-image {
+    object-fit: cover !important;
+    object-position: center center !important;
+  }
+
+  .onx-hero-bottom {
+    bottom: 12px !important;
+  }
+
+  .onx-hero-shop {
+    left: 12px !important;
+    min-height: 36px !important;
+    padding: 0 13px !important;
+    font-size: 10px !important;
+  }
+
+  .onx-hero-navigation {
+    gap: 7px !important;
+  }
+
+  .onx-hero-arrow {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  .onx-hero-dots {
+    gap: 6px !important;
+  }
+}
+
+
+
+
+
+
+
+/* ORINOCA - COMPACT PREMIUM HERO */
+
+.nm-store .onx-hero {
+  width: 100vw !important;
+  max-width: none !important;
+  height: min(68vh, 520px) !important;
+  min-height: 460px !important;
+  aspect-ratio: auto !important;
+  margin-left: calc(50% - 50vw) !important;
+  margin-right: calc(50% - 50vw) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  position: relative !important;
+  background: #f8eee5 !important;
+}
+
+.nm-store .onx-hero > .onx-hero-media {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+}
+
+.nm-store .onx-hero .onx-hero-slide {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.nm-store .onx-hero .onx-hero-image {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .nm-store .onx-hero {
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 4 / 5 !important;
+  }
+}
+
+
+
+
+/* =========================================
+   ORINOCA HERO - ROOT CONFLICT FIX
+   Overrides global homepage image restrictions
+========================================= */
+
+.nm-store main > section:first-child.onx-hero {
+  width: 100vw !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin-left: calc(50% - 50vw) !important;
+  margin-right: calc(50% - 50vw) !important;
+  padding: 0 !important;
+  aspect-ratio: 1672 / 940 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.nm-store main > section:first-child.onx-hero > .onx-hero-media {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.nm-store main > section:first-child.onx-hero .onx-hero-slide {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+}
+
+.nm-store main > section:first-child.onx-hero img.onx-hero-image {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+}
+
+@media (max-width: 600px) {
+  .nm-store main > section:first-child.onx-hero {
+    aspect-ratio: 4 / 5 !important;
+  }
+}
+
+
+
+
+
+
+
+
+/* ORINOCA BEFORE AFTER COMPARISON */
+
+.onx-before-after {
+  width: 100%;
+  padding: 75px 24px;
+  background: #fff;
+}
+
+.onx-ba-container {
+  max-width: 1120px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr 0.85fr;
+  align-items: center;
+  gap: 65px;
+}
+
+.onx-ba-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #f7f3ef;
+  user-select: none;
+}
+
+.onx-ba-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  display: block;
+}
+
+.onx-ba-before-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.onx-ba-label {
+  position: absolute;
+  bottom: 16px;
+  z-index: 4;
+  background: white;
+  color: #173f30;
+  padding: 7px 13px;
+  font-size: 12px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.onx-ba-label-before {
+  left: 14px;
+}
+
+.onx-ba-label-after {
+  right: 14px;
+}
+
+.onx-ba-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: white;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.onx-ba-divider span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: white;
+  color: #06452f;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  box-shadow: 0 2px 12px #0002;
+}
+
+.onx-ba-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  opacity: 0;
+  cursor: ew-resize;
+  margin: 0;
+}
+
+.onx-ba-content {
+  max-width: 440px;
+}
+
+.onx-ba-eyebrow {
+  color: #b78a3d;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.onx-ba-content h2 {
+  color: #06452f;
+  font-family: Georgia, serif;
+  font-size: clamp(32px, 3.2vw, 46px);
+  line-height: 1.12;
+  font-weight: 500;
+  margin: 18px 0;
+}
+
+.onx-ba-content p {
+  color: #656565;
+  font-size: 15px;
+  line-height: 1.9;
+  margin-bottom: 28px;
+}
+
+.onx-ba-button {
+  display: inline-flex;
+  padding: 15px 25px;
+  background: #06452f;
+  color: white;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 3px;
+  transition: .25s ease;
+}
+
+.onx-ba-button:hover {
+  background: #b78a3d;
+  color: white;
+}
+
+@media(max-width: 768px) {
+  .onx-before-after {
+    padding: 45px 20px;
+  }
+
+  .onx-ba-container {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .onx-ba-image {
+    max-width: 520px;
+    margin: auto;
+  }
+
+  .onx-ba-content {
+    max-width: 100%;
+  }
+
+  .onx-ba-content h2 {
+    font-size: 34px;
+  }
+}
+
+
+
+/* ORINOCA BEFORE AFTER SECTION */
+
+.onx-before-after {
+  width: 100%;
+  padding: 65px 24px;
+  background: #fff;
+}
+
+.onx-ba-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 0.85fr;
+  align-items: center;
+  gap: 60px;
+}
+
+.onx-ba-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: #f8f3ee;
+}
+
+.onx-ba-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+}
+
+.onx-ba-before-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.onx-ba-label {
+  position: absolute;
+  bottom: 16px;
+  z-index: 4;
+  background: white;
+  color: #06452f;
+  padding: 7px 13px;
+  font-size: 12px;
+}
+
+.onx-ba-label-before { left: 14px; }
+.onx-ba-label-after { right: 14px; }
+
+.onx-ba-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: white;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.onx-ba-divider span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: white;
+  color: #06452f;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  box-shadow: 0 2px 12px #0002;
+}
+
+.onx-ba-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  z-index: 6;
+  cursor: ew-resize;
+  margin: 0;
+}
+
+.onx-ba-content {
+  max-width: 440px;
+}
+
+.onx-ba-eyebrow {
+  color: #b78a3d;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.onx-ba-content h2 {
+  color: #06452f;
+  font-family: Georgia, serif;
+  font-size: clamp(32px, 3.2vw, 46px);
+  line-height: 1.12;
+  margin: 18px 0;
+}
+
+.onx-ba-content p {
+  color: #656565;
+  font-size: 15px;
+  line-height: 1.9;
+  margin-bottom: 28px;
+}
+
+.onx-ba-button {
+  display: inline-flex;
+  padding: 15px 25px;
+  background: #06452f;
+  color: white;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: .25s;
+}
+
+.onx-ba-button:hover {
+  background: #b78a3d;
+  color: white;
+}
+
+@media(max-width: 768px) {
+  .onx-before-after { padding: 40px 20px; }
+
+  .onx-ba-container {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .onx-ba-image {
+    max-width: 520px;
+    margin: auto;
+  }
+
+  .onx-ba-content { max-width: 100%; }
+  .onx-ba-content h2 { font-size: 34px; }
+}
+
+
+
+
+
+
+/* ORINOCA BEFORE AFTER - REFINED SIZE */
+
+.onx-before-after {
+  padding: 55px 24px !important;
+}
+
+.onx-ba-container {
+  max-width: 900px !important;
+  grid-template-columns: minmax(0, 430px) minmax(0, 420px) !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 35px !important;
+}
+
+.onx-ba-image {
+  width: 100% !important;
+  max-width: 430px !important;
+  aspect-ratio: 1 / 1 !important;
+  margin: 0 auto !important;
+}
+
+.onx-ba-image img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 25% !important;
+}
+
+.onx-ba-content {
+  max-width: 420px !important;
+}
+
+.onx-ba-content h2 {
+  font-size: 36px !important;
+  line-height: 1.15 !important;
+}
+
+.onx-ba-content p {
+  font-size: 14px !important;
+  line-height: 1.8 !important;
+}
+
+@media (max-width: 768px) {
+  .onx-before-after {
+    padding: 40px 20px !important;
+  }
+
+  .onx-ba-container {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 28px !important;
+  }
+
+  .onx-ba-image {
+    max-width: 480px !important;
+  }
+
+  .onx-ba-content {
+    max-width: 480px !important;
+    margin: auto !important;
+  }
+}
+
+
+
+
+
+/* ORINOCA - SHOP BY SKIN CONCERNS */
+
+.onx-concerns {
+  width: 100%;
+  padding: 76px 24px 82px;
+  background: #f8f6f0;
+}
+
+.onx-concerns-inner {
+  max-width: 1240px;
+  margin: auto;
+}
+
+.onx-concerns-heading {
+  text-align: center;
+  max-width: 620px;
+  margin: 0 auto 38px;
+}
+
+.onx-concerns-heading > span {
+  color: #a98448;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+}
+
+.onx-concerns-heading h2 {
+  color: #174b37;
+  font-family: Georgia, serif;
+  font-size: clamp(30px, 3.5vw, 43px);
+  font-weight: 500;
+  margin: 12px 0;
+}
+
+.onx-concerns-heading p {
+  color: #77766f;
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 0;
+}
+
+.onx-concerns-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.onx-concern-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.onx-concern-image {
+  position: relative;
+  aspect-ratio: 0.82 / 1;
+  overflow: hidden;
+  background: #eae5dc;
+}
+
+.onx-concern-image img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform 650ms ease;
+}
+
+.onx-concern-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 60%,
+    rgba(12, 40, 27, 0.17)
+  );
+  pointer-events: none;
+}
+
+.onx-concern-arrow {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #174b37;
+  font-size: 17px;
+  transition: .3s ease;
+}
+
+.onx-concern-card:hover .onx-concern-image img {
+  transform: scale(1.055);
+}
+
+.onx-concern-card:hover .onx-concern-arrow {
+  background: #174b37;
+  color: white;
+  transform: rotate(45deg);
+}
+
+.onx-concern-info {
+  padding: 17px 2px 0;
+}
+
+.onx-concern-info h3 {
+  font-family: Georgia, serif;
+  font-size: 21px;
+  font-weight: 500;
+  color: #174b37;
+  margin: 0 0 7px;
+}
+
+.onx-concern-info p {
+  color: #77766f;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 0 0 13px;
+}
+
+.onx-concern-link {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #a98448;
+}
+
+@media (max-width: 900px) {
+  .onx-concerns-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .onx-concerns {
+    padding: 48px 16px 55px;
+  }
+
+  .onx-concerns-grid {
+    gap: 24px 12px;
+  }
+
+  .onx-concern-info h3 {
+    font-size: 17px;
+  }
+
+  .onx-concern-info p {
+    font-size: 11px;
+  }
+
+  .onx-concern-image {
+    aspect-ratio: 0.78 / 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onx-concern-image img,
+  .onx-concern-arrow {
+    transition: none;
+  }
+}
+
+
+
+/* =========================================
+   ORINOCA FULL WIDTH HERO CAROUSEL
+========================================= */
+
+.onx-hero {
+  position: relative !important;
+
+  width: 100vw !important;
+  max-width: none !important;
+
+  height: 60vh !important;
+  min-height: 360px !important;
+  max-height: 680px !important;
+
+  margin-left: calc(50% - 50vw) !important;
+  margin-right: calc(50% - 50vw) !important;
+
+  padding: 0 !important;
+
+  overflow: hidden !important;
+  isolation: isolate;
+
+  background: #f8eee5;
+
+  box-sizing: border-box !important;
+}
+
+/* IMAGE WRAPPER */
+
+.onx-hero-media {
+  position: absolute !important;
+
+  inset: 0 !important;
+
+  width: 100% !important;
+  max-width: none !important;
+
+  height: 100% !important;
+
+  overflow: hidden !important;
+
+  z-index: 0;
+}
+
+/* SLIDES */
+
+.onx-hero-slide {
+  position: absolute !important;
+
+  inset: 0 !important;
+
+  width: 100% !important;
+  height: 100% !important;
+
+  opacity: 0;
+  visibility: hidden;
+
+  transition:
+    opacity 900ms ease,
+    visibility 900ms ease;
+}
+
+.onx-hero-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+
+  z-index: 2;
+}
+
+/* HERO IMAGE */
+
+.onx-hero-image {
+  position: absolute !important;
+
+  inset: 0 !important;
+
+  width: 100% !important;
+  height: 100% !important;
+
+  max-width: none !important;
+
+  object-fit: cover !important;
+  object-position: center center !important;
+
+  display: block !important;
+
+  transform: none !important;
+}
+
+/* SUBTLE OVERLAY */
+
+.onx-hero-shade {
+  position: absolute;
+
+  inset: 0;
+
+  z-index: 3;
+
+  pointer-events: none;
+
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.08),
+    transparent 35%,
+    transparent 100%
+  );
+}
+
+/* TOP LABEL */
+
+.onx-hero-topline {
+  position: absolute;
+
+  top: 26px;
+  left: 5%;
+
+  z-index: 5;
+
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  color: #ffffff;
+
+  font-size: 10px;
+  font-weight: 700;
+
+  letter-spacing: 3px;
+
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.25);
+}
+
+.onx-hero-separator {
+  width: 28px;
+  height: 1px;
+
+  background: #d9ad50;
+}
+
+/* BOTTOM CONTENT */
+
+.onx-hero-bottom {
+  position: absolute;
+
+  left: 5%;
+  right: 5%;
+  bottom: 28px;
+
+  z-index: 6;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 20px;
+}
+
+/* CAPTION */
+
+.onx-hero-caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  color: #ffffff;
+
+  font-size: 10px;
+  font-weight: 700;
+
+  letter-spacing: 2.5px;
+
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.onx-hero-caption-line {
+  display: block;
+
+  width: 32px;
+  height: 2px;
+
+  background: #d6a94c;
+}
+
+/* SHOP BUTTON */
+
+.onx-hero-shop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 25px;
+
+  padding: 15px 23px;
+
+  min-width: 220px;
+
+  color: #ffffff !important;
+  background: #005442;
+
+  border: 1px solid #d6ad53;
+  border-radius: 50px;
+
+  text-decoration: none !important;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  transition:
+    background 0.3s ease,
+    transform 0.3s ease;
+}
+
+.onx-hero-shop:hover {
+  background: #003f32;
+  transform: translateY(-3px);
+}
+
+.onx-hero-shop-arrow {
+  color: #e8bd61;
+  font-size: 19px;
+}
+
+/* NAVIGATION */
+
+.onx-hero-navigation {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.onx-hero-arrow {
+  width: 43px;
+  height: 43px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+
+  background: #005442;
+  color: #ffffff;
+
+  font-size: 21px;
+
+  cursor: pointer;
+
+  transition: all 0.3s ease;
+}
+
+.onx-hero-arrow:hover {
+  background: #d6ad53;
+  color: #173b2e;
+}
+
+/* DOTS */
+
+.onx-hero-dots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.onx-hero-dot {
+  width: 9px;
+  height: 9px;
+
+  padding: 0;
+
+  border: 1px solid #ffffff;
+  border-radius: 50%;
+
+  background: transparent;
+
+  cursor: pointer;
+
+  transition: all 0.3s ease;
+}
+
+.onx-hero-dot.is-active {
+  width: 24px;
+
+  border-color: #e2b456;
+  border-radius: 20px;
+
+  background: #e2b456;
+}
+
+/* PROGRESS */
+
+.onx-hero-progress {
+  position: absolute;
+
+  left: 0;
+  bottom: 0;
+
+  width: 100%;
+  height: 3px;
+
+  background: rgba(255, 255, 255, 0.3);
+
+  z-index: 7;
+}
+
+.onx-hero-progress span {
+  display: block;
+
+  width: 0;
+  height: 100%;
+
+  background: #d6ad53;
+
+  animation: onxHeroProgress 6s linear forwards;
+}
+
+.onx-hero-progress span.is-paused {
+  animation-play-state: paused;
+}
+
+@keyframes onxHeroProgress {
+  from {
+    width: 0;
+  }
+
+  to {
+    width: 100%;
+  }
+}
+
+/* TABLET */
+
+@media (max-width: 1024px) {
+  .onx-hero {
+    height: 60vh !important;
+    min-height: 400px !important;
+  }
+
+  .onx-hero-bottom {
+    left: 3%;
+    right: 3%;
+    bottom: 22px;
+  }
+
+  .onx-hero-topline {
+    left: 3%;
+  }
+
+  .onx-hero-shop {
+    min-width: auto;
+    padding: 13px 18px;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .onx-hero {
+    height: 60vh !important;
+    min-height: 340px !important;
+    max-height: 500px !important;
+  }
+
+  .onx-hero-image {
+    object-position: center center !important;
+  }
+
+  .onx-hero-topline {
+    top: 17px;
+    left: 18px;
+
+    font-size: 8px;
+    letter-spacing: 2px;
+  }
+
+  .onx-hero-bottom {
+    left: 15px;
+    right: 15px;
+    bottom: 18px;
+
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .onx-hero-caption {
+    display: none;
+  }
+
+  .onx-hero-shop {
+    padding: 11px 16px;
+    min-width: auto;
+
+    font-size: 11px;
+    gap: 12px;
+  }
+
+  .onx-hero-navigation {
+    gap: 8px;
+  }
+
+  .onx-hero-arrow {
+    width: 34px;
+    height: 34px;
+
+    font-size: 17px;
+  }
+
+  .onx-hero-dots {
+    gap: 6px;
+  }
+
+  .onx-hero-dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  .onx-hero-dot.is-active {
+    width: 18px;
+  }
+}

@@ -7,6 +7,7 @@ import { formatPrice } from "@/lib/format-price";
 
 import StoreFooter from "../../store-footer";
 import StoreHeader from "../../store-header";
+import ProductGallery from "./product-gallery";
 import ProductPurchase from "./product-purchase";
 
 export const dynamic = "force-dynamic";
@@ -156,94 +157,11 @@ export default async function ProductPage({
 
             <div className="grid items-start gap-7 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[420px_minmax(0,1fr)] xl:gap-10">
               <div className="w-full">
-                <div
-                  className="
-                    relative
-                    mx-auto
-                    flex
-                    h-[360px]
-                    w-full
-                    max-w-[520px]
-                    items-center
-                    justify-center
-                    overflow-hidden
-                    rounded-[24px]
-                    border
-                    border-[#123529]/[0.07]
-                    bg-white
-                    px-4
-                    py-4
-                    shadow-[0_14px_40px_rgba(18,53,41,0.045)]
-
-                    sm:h-[390px]
-                    sm:max-w-[420px]
-                    sm:px-3
-                    sm:py-3
-
-                    lg:mx-[-78px]
-                    lg:h-[410px]
-                    lg:max-w-[420px]
-
-                    xl:h-[420px]
-                    xl:max-w-[430px]
-                  "
-                >
-                  {product.badge ? (
-                    <span
-                      className="
-                        absolute
-                        left-5
-                        top-5
-                        z-10
-                        rounded-full
-                        bg-[#005746]
-                        px-3
-                        py-1.5
-                        text-[9px]
-                        font-bold
-                        uppercase
-                        tracking-[0.08em]
-                        text-white
-                      "
-                    >
-                      {product.badge}
-                    </span>
-                  ) : null}
-
-                  {image ? (
-                    <img
-                      src={image}
-
-
-                      alt={product.name}
-                      className="
-                        block
-                        h-auto
-                        w-auto
-                        object-contain
-                        object-center
-                        max-h-[390px]
-                        max-w-[95%]
-                        sm:max-h-[430px]
-                        sm:max-w-[95%]
-                        lg:max-h-[460px]
-                        lg:max-w-[95%]
-                        xl:max-h-[480px]
-                        xl:max-w-[95%]
-                      "
-                    />
-                  ) : (
-                    <div className="flex h-[210px] w-[170px] flex-col items-center justify-center rounded-2xl bg-[#f4f6f4] text-center text-[#123529]">
-                      <strong className="text-3xl font-semibold">
-                        ON
-                      </strong>
-
-                      <span className="mt-2 text-[10px] uppercase tracking-[0.18em]">
-                        ORINOCA
-                      </span>
-                    </div>
-                  )}
-                </div>
+                <ProductGallery
+                  images={product.images || []}
+                  productName={product.name}
+                  badge={product.badge}
+                />
               </div>
 
               <div className="min-w-0 lg:pt-1">

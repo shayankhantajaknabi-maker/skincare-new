@@ -2,7 +2,10 @@ import Link from "next/link";
 import { getHomepageProducts } from "@/lib/homepage-products";
 import StoreHeader from "./store-header";
 import StoreFooter from "./store-footer";
+import HomeHeroCarousel from "./home-hero-carousel";
+import BeforeAfterSlider from "./before-after-slider";
 
+import SkinConcerns from "./skin-concerns";
 export const dynamic = "force-dynamic";
 
 type HomeProduct = {
@@ -71,169 +74,14 @@ export default async function HomePage() {
 
       <main>
         {/* =====================================================
-            HERO
+            PREMIUM AUTO + MANUAL HERO CAROUSEL
         ===================================================== */}
 
-        <section className="orinoca-hero">
-          <div className="orinoca-hero-grid">
-            <div className="orinoca-hero-copy">
-              <div className="orinoca-hero-eyebrow">
-                <span className="orinoca-eyebrow-line" />
-
-                <span>
-                  PURE &amp; NATURAL · LAB TESTED · MADE IN PAKISTAN
-                </span>
-              </div>
-
-              <h1>
-                Skin that glows
-                <br />
-                the way <em>nature</em>
-                <br />
-                intended.
-              </h1>
-
-              <p className="orinoca-hero-description">
-                ORINOCA NATURAL Serum is a botanical serum crafted
-                in small batches and independently lab-tested —
-                formulated to nourish, repair and bring out your
-                skin&apos;s natural radiance, one drop at a time.
-              </p>
-
-              <div className="orinoca-hero-actions">
-                <Link
-                  href={productHref}
-                  className="orinoca-hero-primary"
-                >
-                  Shop the Serum — 20ml
-                </Link>
-
-                <Link
-                  href={productHref}
-                  className="orinoca-hero-secondary"
-                >
-                  View Product Details
-                </Link>
-              </div>
-
-              <div className="orinoca-hero-trust">
-                <div className="orinoca-trust-item">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                  </svg>
-
-                  <strong>10,000+</strong>
-                  <span>Satisfied Customers</span>
-                </div>
-
-                <div className="orinoca-trust-item">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 3 21 4 21 4s1 5.5-2.1 11.2A7 7 0 0 1 11 20Z" />
-                    <path d="M2 21c0-3 1.85-5.36 5.08-7.48C9.62 11.85 13 10 18 8" />
-                  </svg>
-
-                  <strong>100%</strong>
-                  <span>Pure &amp; Natural</span>
-                </div>
-
-                <div className="orinoca-trust-item">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M9 3h6" />
-                    <path d="M10 3v6l-5.5 9.2A1.8 1.8 0 0 0 6 21h12a1.8 1.8 0 0 0 1.5-2.8L14 9V3" />
-                    <path d="M7.5 15h9" />
-                  </svg>
-
-                  <strong>Lab</strong>
-                  <span>Tested Formula</span>
-                </div>
-
-                <div className="orinoca-trust-item">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z" />
-                    <path d="m9 12 2 2 4-4" />
-                  </svg>
-
-                  <strong>PK</strong>
-                  <span>Registered Product</span>
-                </div>
-              </div>
-            </div>
-
-            <div
-              className="orinoca-hero-visual"
-              role="img"
-              aria-label="ORINOCA NATURAL Face Serum"
-            />
-          </div>
-
-          <svg
-            className="orinoca-hero-curve"
-            viewBox="0 0 1440 64"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path
-              d="
-                M -10 12
-                C 300 48,
-                  920 65,
-                  1450 8
-                L 1450 64
-                L -10 64
-                Z
-              "
-              fill="#fffaf3"
-            />
-
-            <path
-              d="
-                M -10 12
-                C 300 48,
-                  920 65,
-                  1450 8
-              "
-              fill="none"
-              stroke="#D4AF37"
-              strokeWidth="1"
-              opacity="0.75"
-            />
-          </svg>
-        </section>
+        <HomeHeroCarousel
+          productHref={productHref}
+          productName={firstProduct?.name || "Botanea Serum"}
+          fallbackImage={scienceImage}
+        />
 
         {/* =====================================================
             TRUST BAR
@@ -509,6 +357,11 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+
+
+        <BeforeAfterSlider />
+        <SkinConcerns />
 
         {/* =====================================================
             REVIEWS

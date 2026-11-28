@@ -69,6 +69,40 @@ export default function CheckoutPage() {
     setPromoInput(promo?.code || "");
   }, [promo?.code]);
 
+  useEffect(() => {
+    if (items.length === 0) return;
+    const email = form.email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+
+    let checkoutId = localStorage.getItem("orinoca_abandoned_checkout_id");
+    if (!checkoutId) {
+      checkoutId = `ori_${crypto.randomUUID()}`;
+      localStorage.setItem("orinoca_abandoned_checkout_id", checkoutId);
+    }
+
+    const timeout = window.setTimeout(() => {
+      const discount = promo ? Math.round((total * promo.discountPercent) / 100) : 0;
+      const discounted = Math.max(0, total - discount);
+      const delivery = discounted >= 3000 ? 0 : 200;
+      void fetch("/api/abandoned-checkouts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          checkoutId,
+          customer: form,
+          items: items.map((item) => ({ productId: item._id, name: item.name, slug: item.slug, image: item.image || "", price: item.price, quantity: item.quantity })),
+          promoCode: promo?.code || "",
+          subtotal: total,
+          discountAmount: discount,
+          deliveryFee: delivery,
+          total: discounted + delivery,
+        }),
+      }).catch(() => undefined);
+    }, 1200);
+    return () => window.clearTimeout(timeout);
+  }, [form, items, promo, total]);
+
   const discountAmount = promo
     ? Math.round(
         (total * promo.discountPercent) /
@@ -350,6 +384,17 @@ export default function CheckoutPage() {
         numItems: items.reduce((acc, item) => acc + item.quantity, 0),
         contentIds: items.map((item) => item._id),
       });
+
+      const checkoutId = localStorage.getItem("orinoca_abandoned_checkout_id");
+      if (checkoutId) {
+        await fetch("/api/abandoned-checkouts", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body: JSON.stringify({ checkoutId, orderNumber: data.order.orderNumber }),
+        }).catch(() => undefined);
+        localStorage.removeItem("orinoca_abandoned_checkout_id");
+      }
 
       clearCart();
 
