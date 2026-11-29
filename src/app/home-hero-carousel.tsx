@@ -55,7 +55,18 @@ export default function HomeHeroCarousel({
     return () => window.clearInterval(timer);
   }, [next, paused]);
 
-  const displayName = productName?.trim() || "Botanea Serum";
+  const ctaLabel = (() => {
+    if (!productName) return "Shop Botanea Serum";
+    const clean = productName.trim();
+    if (/botanea/i.test(clean)) {
+      return "Shop Botanea Serum";
+    }
+    if (clean.length <= 18) {
+      return `Shop ${clean}`;
+    }
+    const words = clean.split(/\s+/).slice(0, 2).join(" ");
+    return `Shop ${words || "Botanea Serum"}`;
+  })();
 
   return (
     <section
@@ -92,8 +103,12 @@ export default function HomeHeroCarousel({
             </p>
 
             <div className={styles.actions}>
-              <Link href={productHref} className={styles.primaryCta}>
-                <span>Shop {displayName}</span>
+              <Link
+                href={productHref}
+                className={styles.primaryCta}
+                aria-label={`Shop ${productName?.trim() || "Botanea Serum"}`}
+              >
+                <span>{ctaLabel}</span>
                 <svg
                   className={styles.ctaIcon}
                   viewBox="0 0 20 20"
