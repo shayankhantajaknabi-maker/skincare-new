@@ -6,6 +6,7 @@ import HomeHeroCarousel from "./home-hero-carousel";
 import BeforeAfterSlider from "./before-after-slider";
 
 import SkinConcerns from "./skin-concerns";
+import CustomerReviews from "./customer-reviews";
 export const dynamic = "force-dynamic";
 
 type HomeProduct = {
@@ -367,107 +368,9 @@ export default async function HomePage() {
             REVIEWS
         ===================================================== */}
 
-        <section
-          className="nm-ref-testimonials orinoca-home-reviews"
-          id="reviews"
-        >
-          <div className="nm-wrap">
-            <div className="nm-ref-sec-head">
-              <span className="nm-eyebrow">
-                Real Results
-              </span>
-
-              <h2>
-                Loved by over 10,000 customers
-              </h2>
-
-              <p>
-                A few words from people who made
-                ORINOCA NATURAL part of their daily
-                routine.
-              </p>
-            </div>
-
-            <div className="nm-ref-testimonial-grid">
-              <article className="nm-ref-testimonial-card">
-                <div className="nm-stars">
-                  ★★★★★
-                </div>
-
-                <p>
-                  &quot;My skin feels noticeably softer
-                  and more even within a month. A little
-                  goes a long way with this dropper.&quot;
-                </p>
-
-                <div className="nm-ref-author">
-                  <span className="nm-ref-avatar">
-                    A
-                  </span>
-
-                  <div>
-                    <b>Ayesha K.</b>
-                    <small>
-                      Verified Buyer
-                    </small>
-                  </div>
-                </div>
-              </article>
-
-              <article className="nm-ref-testimonial-card">
-                <div className="nm-stars">
-                  ★★★★★
-                </div>
-
-                <p>
-                  &quot;Finally a local product that&apos;s
-                  actually tested and doesn&apos;t
-                  irritate sensitive skin. It&apos;s part
-                  of my daily routine now.&quot;
-                </p>
-
-                <div className="nm-ref-author">
-                  <span className="nm-ref-avatar">
-                    H
-                  </span>
-
-                  <div>
-                    <b>Hamza R.</b>
-                    <small>
-                      Verified Buyer
-                    </small>
-                  </div>
-                </div>
-              </article>
-
-              <article className="nm-ref-testimonial-card">
-                <div className="nm-stars">
-                  ★★★★★
-                </div>
-
-                <p>
-                  &quot;Lightweight, absorbs fast, no
-                  greasy feel. My dull patches have
-                  visibly reduced after consistent
-                  use.&quot;
-                </p>
-
-                <div className="nm-ref-author">
-                  <span className="nm-ref-avatar">
-                    S
-                  </span>
-
-                  <div>
-                    <b>Sana M.</b>
-                    <small>
-                      Verified Buyer
-                    </small>
-                  </div>
-                </div>
-              </article>
-            </div>
-          </div>
-        </section>
+        <CustomerReviews
+          productName={firstProduct?.name || "ORINOCA NATURAL"}
+        />
 
         {/* =====================================================
             GLOW RITUAL

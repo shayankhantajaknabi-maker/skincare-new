@@ -7,10 +7,6 @@ dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 const MONGODB_URI = process.env.MONGODB_URI ?? "";
 
-if (!MONGODB_URI) {
-  throw new Error("MONGODB_URI is missing in .env.local");
-}
-
 type MongooseCache = {
   conn: typeof mongoose | null;
   promise: Promise<typeof mongoose> | null;
@@ -28,6 +24,10 @@ const cached = globalWithMongoose.mongoose ?? {
 globalWithMongoose.mongoose = cached;
 
 export async function connectToDatabase() {
+  if (!MONGODB_URI) {
+    throw new Error("MONGODB_URI is missing in .env.local");
+  }
+
   if (cached.conn) {
     return cached.conn;
   }

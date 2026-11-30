@@ -16,6 +16,8 @@ type HeroSlide = {
   alt: string;
   label: string;
   objectPosition: string;
+  objectFit?: "cover" | "contain";
+  background?: string;
 };
 
 const slides: HeroSlide[] = [
@@ -30,6 +32,14 @@ const slides: HeroSlide[] = [
     alt: "Two women with radiant skin holding Orinoca Natural Botanea Serum",
     label: "VISIBLE RADIANCE",
     objectPosition: "center 20%",
+  },
+  {
+    image: "/orinoca-hero-slide-03-benefits-banner.jpg",
+    alt: "Science-backed Botanea Serum for healthier, radiant skin — 3 bottles with key benefits",
+    label: "DERMATOLOGICALLY TESTED",
+    objectPosition: "center center",
+    objectFit: "contain",
+    background: "#faf3f0",
   },
 ];
 
@@ -148,6 +158,11 @@ export default function HomeHeroCarousel({
                   active === index ? styles.active : ""
                 }`}
                 aria-hidden={active !== index}
+                style={
+                  slide.background
+                    ? { backgroundColor: slide.background }
+                    : undefined
+                }
               >
                 <Image
                   src={slide.image}
@@ -157,7 +172,12 @@ export default function HomeHeroCarousel({
                   quality={88}
                   sizes="(max-width: 900px) 100vw, 54vw"
                   className={styles.slideImage}
-                  style={{ objectPosition: slide.objectPosition }}
+                  style={{
+                    objectPosition: slide.objectPosition,
+                    ...(slide.objectFit
+                      ? { objectFit: slide.objectFit }
+                      : {}),
+                  }}
                 />
               </div>
             ))}
