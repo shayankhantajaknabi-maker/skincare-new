@@ -1,4 +1,4 @@
-name: Store CI
+name: Store CI and deploy
 
 on:
   pull_request:
@@ -20,5 +20,50 @@ jobs:
         with:
           node-version: '20.20.2'
           cache: npm
+      - run: bash -n scripts/deploy-production.sh
       - run: npm ci
       - run: npm run build
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: orinoca-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://orinocanatural.com
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install SSH password helper
+        run: |
+          if ! command -v sshpass >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y sshpass
+          fi
+      - name: Build and deploy on VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          SSHPASS: ${{ secrets.VPS_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${VPS_HOST:?Missing VPS_HOST}" "${VPS_USER:?Missing VPS_USER}" "${SSHPASS:?Missing VPS_PASSWORD}"
+          known_hosts=$(mktemp)
+          trap 'rm -f "$known_hosts"' EXIT
+          printf '%s\n' 'orinoca-production ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPNfZ58UOhxGiemiaaAbQ5b2wrHsKAEe8TqYG6C1w8er' > "$known_hosts"
+          sshpass -e ssh -T \
+            -o "UserKnownHostsFile=$known_hosts" \
+            -o HostKeyAlias=orinoca-production \
+            -o StrictHostKeyChecking=yes \
+            -o HostKeyAlgorithms=ssh-ed25519 \
+            -o PreferredAuthentications=password \
+            -o NumberOfPasswordPrompts=1 \
+            -o ConnectTimeout=15 \
+            -o ServerAliveInterval=15 \
+            -l "$VPS_USER" -- "$VPS_HOST" "bash -s -- $GITHUB_SHA" \
+            < scripts/deploy-production.sh
