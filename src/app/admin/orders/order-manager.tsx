@@ -529,6 +529,9 @@ export default function OrderManager() {
   const [message, setMessage] =
     useState("");
 
+  const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+
   const [search, setSearch] =
     useState("");
 
@@ -584,6 +587,42 @@ export default function OrderManager() {
     courier === "Other"
       ? customCourier.trim()
       : courier.trim();
+
+  async function deleteOrder(order: Order) {
+    if (deletingOrderId || !window.confirm(
+      `Permanently delete order ${order.orderNumber}? This removes it from order history and customer tracking. Stock will stay as recorded.`
+    )) {
+      return;
+    }
+
+    setDeletingOrderId(order._id);
+    setMessage("");
+    setNotice("");
+
+    try {
+      const response = await fetch("/api/admin/orders", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order._id }),
+      });
+
+      if (!response.ok && response.status !== 404) {
+        const data = await response.json();
+        setMessage(data.message || "Unable to delete order.");
+        return;
+      }
+
+      setOrders((current) => current.filter((item) => item._id !== order._id));
+      setSelectedOrderId((current) => current === order._id ? null : current);
+      setNotice(response.status === 404
+        ? `Order ${order.orderNumber} was already removed.`
+        : `Order ${order.orderNumber} deleted.`);
+    } catch {
+      setMessage("Unable to delete order. Please try again.");
+    } finally {
+      setDeletingOrderId(null);
+    }
+  }
 
   /* =======================================================
      LOAD ORDERS
@@ -1080,10 +1119,16 @@ export default function OrderManager() {
           </article>
         </section>
 
+        {notice && (
+          <p role="status" className="mt-6 rounded-2xl border border-emerald-100 bg-emerald-50 px-5 py-4 text-sm text-emerald-800">
+            {notice}
+          </p>
+        )}
+
         {/* ERROR MESSAGE */}
 
         {message ? (
-          <div className="mt-6 rounded-2xl border border-red-100 bg-red-50 px-5 py-4 text-sm text-red-700">
+          <div role="alert" className="mt-6 rounded-2xl border border-red-100 bg-red-50 px-5 py-4 text-sm text-red-700">
             {message}
           </div>
         ) : null}
@@ -1307,27 +1352,38 @@ export default function OrderManager() {
                             </td>
 
                             <td className="px-5 py-4 text-right">
+                              <div className="inline-flex flex-wrap justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setSelectedOrderId(
+                                      active
+                                        ? null
+                                        : order._id
+                                    )
+                                  }
+                                  className={`inline-flex min-w-[78px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                                    active
+                                      ? "border-[#073c31] bg-[#073c31] text-white"
+                                      : "border-[#073c31]/12 bg-white text-[#073c31] hover:bg-[#edf4f1]"
+                                  }`}
+                                >
+                                  <ViewIcon />
+
+                                  {active
+                                    ? "Close"
+                                    : "View"}
+                                </button>
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setSelectedOrderId(
-                                    active
-                                      ? null
-                                      : order._id
-                                  )
-                                }
-                                className={`inline-flex min-w-[78px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                                  active
-                                    ? "border-[#073c31] bg-[#073c31] text-white"
-                                    : "border-[#073c31]/12 bg-white text-[#073c31] hover:bg-[#edf4f1]"
-                                }`}
+                                onClick={() => void deleteOrder(order)}
+                                disabled={deletingOrderId !== null || shippingSaving}
+                                aria-label={`Delete order ${order.orderNumber}`}
+                                className="rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                               >
-                                <ViewIcon />
-
-                                {active
-                                  ? "Close"
-                                  : "View"}
+                                {deletingOrderId === order._id ? "Deleting…" : "Delete"}
                               </button>
+                              </div>
                             </td>
                           </tr>
 

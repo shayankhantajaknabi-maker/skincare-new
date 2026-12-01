@@ -287,3 +287,27 @@ export async function PATCH(
     );
   }
 }
+export async function DELETE(request: Request) {
+  if (!(await getAdminSession())) {
+    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const parsed = z.object({ orderId: z.string().regex(/^[a-f0-9]{24}$/i) }).safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ success: false, message: "Invalid order ID." }, { status: 400 });
+  }
+
+  try {
+    await connectToDatabase();
+    const result = await Order.deleteOne({ _id: parsed.data.orderId });
+    if (result.deletedCount === 0) {
+      return NextResponse.json({ success: false, message: "Order not found." }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Unable to delete order", error);
+    return NextResponse.json({ success: false, message: "Unable to delete order." }, { status: 500 });
+  }
+}
