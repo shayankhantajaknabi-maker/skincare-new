@@ -4,6 +4,7 @@ import { Product } from "@/models/Product";
 import StoreFooter from "../store-footer";
 import StoreHeader from "../store-header";
 import StoreFilters from "./store-filters";
+import styles from "./shop.module.css";
 import { formatPrice } from "@/lib/format-price";
 
 export const dynamic = "force-dynamic";
@@ -295,155 +296,14 @@ export default async function ShopPage({
       <StoreHeader />
 
       <main>
-        {/* HERO */}
-
-        <section className="nm-page-hero nm-catalog-hero">
+        <section id="products" className={styles.catalog}>
           <div className="nm-wrap">
-            <div className="nm-breadcrumb">
-              <Link href="/">
-                Home
-              </Link>
-
-              <span>/</span>
-
-              <span>
-                Shop
-              </span>
-            </div>
-
-            <div className="mt-5">
-              <span className="nm-eyebrow">
-                THE COLLECTION
-              </span>
-            </div>
-
-            <h1>
-              All Products
-            </h1>
-
-            <p className="nm-catalog-intro">
-              Discover ORINOCA NATURAL
-              products across every
-              category.
-            </p>
-          </div>
-        </section>
-
-        {/* TRUST STRIP */}
-
-        <section className="nm-trust-strip">
-          <div className="nm-wrap nm-trust-grid">
-
-            <article className="nm-trust-item">
-              <span className="nm-trust-icon">
-                ♧
-              </span>
-
-              <h2>
-                Laboratory Tested
-              </h2>
-
-              <p>
-                Verified for purity &amp;
-                safety
-              </p>
-            </article>
-
-            <article className="nm-trust-item">
-              <span className="nm-trust-icon">
-                ♢
-              </span>
-
-              <h2>
-                Registered in Pakistan
-              </h2>
-
-              <p>
-                Manufactured &amp;
-                certified locally
-              </p>
-            </article>
-
-            <article className="nm-trust-item">
-              <span className="nm-trust-icon">
-                ♡
-              </span>
-
-              <h2>
-                10,000+ Customers
-              </h2>
-
-              <p>
-                Trusted across Pakistan
-              </p>
-            </article>
-
-            <article className="nm-trust-item">
-              <span className="nm-trust-icon">
-                ≡
-              </span>
-
-              <h2>
-                Cash on Delivery
-              </h2>
-
-              <p>
-                Nationwide delivery
-              </p>
-            </article>
-
-          </div>
-        </section>
-
-        {/* CATEGORY NAVIGATION */}
-
-        {categories.length > 0 ? (
-          <section className="nm-category-navigation">
-            <div className="nm-wrap">
-              <div className="nm-catalog-categories">
-
-                <Link
-                  href="/shop"
-                  className="nm-category-pill active"
-                >
-                  All Products
-                </Link>
-
-                {categories.map(
-                  (category) => {
-                    const slug =
-                      createCategorySlug(
-                        category
-                      );
-
-                    return (
-                      <Link
-                        key={
-                          category
-                        }
-                        href={`/shop/category/${slug}`}
-                        className="nm-category-pill"
-                      >
-                        {
-                          category
-                        }
-                      </Link>
-                    );
-                  }
-                )}
-
-              </div>
-            </div>
-          </section>
-        ) : null}
-
-        {/* CATALOGUE */}
-
-        <section
-          className="nm-catalog-section"
-          id="products"
-        >
-          <div className="nm-wrap">
+            <nav aria-label="Breadcrumb" className={`nm-breadcrumb ${styles.breadcrumb}`}>
+              <Link href="/">Home</Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">Shop</span>
+            </nav>
+            <h1 className="sr-only">Shop products</h1>
 
             <StoreFilters
               availability={
@@ -500,174 +360,37 @@ export default async function ShopPage({
 
               </div>
             ) : (
-              <div className="nm-catalog-grid">
+              <div className={styles.grid}>
+                {products.map((product) => {
+                  const image = product.images?.[0];
+                  const oldPrice = Number(product.compareAtPrice);
+                  const outOfStock = Number(product.stock || 0) <= 0;
 
-                {products.map(
-                  (product) => {
-                    const image =
-                      product
-                        .images?.[0] ||
-                      "";
-
-                    const oldPrice =
-                      product.compareAtPrice &&
-                      Number(
-                        product.compareAtPrice
-                      ) >
-                        product.price
-                        ? Number(
-                            product.compareAtPrice
-                          )
-                        : null;
-
-                    const savingAmount =
-                      oldPrice
-                        ? Math.max(
-                            0,
-                            oldPrice -
-                              product.price
-                          )
-                        : 0;
-
-                    const onSale =
-                      savingAmount > 0;
-
-                    const outOfStock =
-                      Number(
-                        product.stock ||
-                          0
-                      ) <= 0;
-
-                    const category =
-                      normalizeCategory(
-                        product.category
-                      );
-
-                    return (
-                      <article
-                        key={String(
-                          product._id
-                        )}
-                        className="nm-pro-card"
-                      >
-
-                        <Link
-                          href={`/products/${product.slug}`}
-                          className="nm-pro-card-link"
-                          aria-label={`View ${product.name}`}
-                        >
-                          {/* IMAGE AREA */}
-
-                          <div className="nm-pro-image">
-
-                            {/* SAVE BADGE */}
-
-                            {onSale ? (
-                              <span className="nm-pro-save">
-                                SAVE RS.{" "}
-                                {savingAmount.toLocaleString(
-                                  "en-PK",
-                                  {
-                                    maximumFractionDigits:
-                                      0,
-                                  }
-                                )}
-                              </span>
-                            ) : product.badge ? (
-                              <span className="nm-pro-save">
-                                {
-                                  product.badge
-                                }
-                              </span>
-                            ) : null}
-
-                            {/* SALE LABEL */}
-
-                            {onSale ? (
-                              <span className="nm-pro-sale">
-                                SALE
-                              </span>
-                            ) : null}
-
-                            {/* SOLD OUT */}
-
-                            {outOfStock ? (
-                              <span className="nm-pro-sold">
-                                SOLD OUT
-                              </span>
-                            ) : null}
-
-                            {image ? (
-                              <img
-                                src={
-                                  image
-                                }
-                                alt={
-                                  product.name
-                                }
-                                loading="lazy"
-                              />
-                            ) : (
-                              <div className="nm-pro-placeholder">
-                                <strong>
-                                  ORINOCA
-                                </strong>
-
-                                <span>
-                                  NATURAL
-                                </span>
-                              </div>
-                            )}
-
+                  return (
+                    <article key={String(product._id)} className={styles.card}>
+                      <Link href={`/products/${product.slug}`} className={styles.link}>
+                        <div className={styles.image}>
+                          {image ? (
+                            <img src={image} alt="" loading="lazy" />
+                          ) : (
+                            <span className={styles.placeholder}>ORINOCA NATURAL</span>
+                          )}
+                          {outOfStock && <span className={styles.soldOut}>Sold out</span>}
+                        </div>
+                        <div className={styles.info}>
+                          <div>
+                            <h2 className={styles.title}>{product.name}</h2>
+                            <p className={styles.brand}>ORINOCA NATURAL</p>
                           </div>
-
-                          {/* PRODUCT INFORMATION */}
-
-                          <div className="nm-pro-info">
-
-                            <p className="nm-pro-category">
-                              {
-                                category
-                              }
-                            </p>
-
-                            <h2 className="nm-pro-title">
-                              {
-                                product.name
-                              }
-                            </h2>
-
-                            <p className="nm-pro-brand">
-                              ORINOCA NATURAL
-                            </p>
-
-                            <div className="nm-pro-prices">
-
-                              {oldPrice ? (
-                                <del>
-                                  {formatPrice(
-                                    oldPrice
-                                  )}
-                                </del>
-                              ) : null}
-
-                              <strong>
-                                {formatPrice(
-                                  product.price
-                                )}
-                              </strong>
-
-                            </div>
-
+                          <div className={styles.prices}>
+                            {oldPrice > product.price && <del>{formatPrice(oldPrice)}</del>}
+                            <strong>{formatPrice(product.price)}</strong>
                           </div>
-
-                        </Link>
-
-                      </article>
-                    );
-                  }
-                )}
-
+                        </div>
+                      </Link>
+                    </article>
+                  );
+                })}
               </div>
             )}
 

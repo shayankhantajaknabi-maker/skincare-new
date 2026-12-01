@@ -1,0 +1,133 @@
+.catalog {
+  min-height: 55vh;
+  padding: clamp(1.25rem, 3vw, 2rem) 0 clamp(2.5rem, 6vw, 5rem);
+  background: #f4f6f5;
+}
+
+.breadcrumb {
+  margin-bottom: 1rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: clamp(0.65rem, 2vw, 1.25rem);
+}
+
+.card {
+  min-width: 0;
+}
+
+.link {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e2e9e5;
+  border-radius: 0.9rem;
+  background: #fff;
+  color: #162821;
+  text-decoration: none;
+}
+
+.link:focus-visible {
+  outline: 2px solid #155748;
+  outline-offset: 3px;
+}
+
+.image {
+  position: relative;
+  display: grid;
+  aspect-ratio: 1 / 1.08;
+  place-items: center;
+  overflow: hidden;
+  padding: 0.75rem;
+  background: #f8faf9;
+}
+
+.image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 180ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .link:hover img {
+    transform: scale(1.035);
+  }
+}
+
+.placeholder {
+  color: #31594d;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.soldOut {
+  position: absolute;
+  z-index: 1;
+  top: 0.6rem;
+  left: 0.6rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 0.3rem;
+  background: #fff;
+  color: #344d44;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.info {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.65rem;
+  padding: 0.85rem;
+}
+
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.brand {
+  margin: 0.35rem 0 0;
+  color: #52635b;
+  font-size: 0.7rem;
+}
+
+.prices {
+  display: grid;
+  justify-items: end;
+  gap: 0.15rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.prices del {
+  color: #a2454b;
+  font-size: 0.72rem;
+}
+
+.prices strong {
+  font-size: 0.95rem;
+}
+
+@media (max-width: 34rem) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .info {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.65rem;
+  }
+
+  .prices {
+    justify-items: start;
+  }
+}
