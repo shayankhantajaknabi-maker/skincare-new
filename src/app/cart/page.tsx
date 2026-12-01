@@ -2,24 +2,24 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCart } from "@/app/cart-provider";
+import CartQuantity from "@/app/cart-quantity";
+import { resolveCartKey, useCart } from "@/app/cart-provider";
 import StoreFooter from "@/app/store-footer";
 import StoreHeader from "@/app/store-header";
+import { calculateOrderTotals, FREE_SHIPPING_MINIMUM } from "@/lib/order-totals";
 import { formatPrice } from "@/lib/format-price";
 
 export default function CartPage() {
   const {
     items,
     total,
+    promo,
+    promoNotice,
+    stockIssue,
     removeItem,
-    updateQuantity,
   } = useCart();
 
-  const deliveryFee =
-    total >= 3000 ? 0 : 200;
-
-  const grandTotal =
-    total + deliveryFee;
+  const { discountAmount, deliveryFee, grandTotal } = calculateOrderTotals(total, promo?.discountPercent);
 
   return (
     <div>
@@ -88,9 +88,7 @@ export default function CartPage() {
                 </div>
 
                 {items.map((item) => {
-                  const itemKey =
-                    item.cartKey ||
-                    `${item._id}::pack-${item.packSize || 1}`;
+                  const itemKey = resolveCartKey(item);
 
                   return (
                   <article
@@ -132,44 +130,7 @@ export default function CartPage() {
                     </p>
 
                     <div className="nm-cart-actions">
-                      <div className="nm-quantity">
-                        <button
-                          type="button"
-                          aria-label="Decrease quantity"
-                          onClick={() =>
-                            updateQuantity(
-                              itemKey,
-                              item.quantity - 1
-                            )
-                          }
-                          disabled={
-                            item.quantity <= 1
-                          }
-                        >
-                          −
-                        </button>
-
-                        <span>
-                          {item.quantity}
-                        </span>
-
-                        <button
-                          type="button"
-                          aria-label="Increase quantity"
-                          onClick={() =>
-                            updateQuantity(
-                              itemKey,
-                              item.quantity + 1
-                            )
-                          }
-                          disabled={
-                            item.quantity >=
-                            item.stock
-                          }
-                        >
-                          +
-                        </button>
-                      </div>
+                      <CartQuantity item={item} />
 
                       <button
                         type="button"
@@ -209,6 +170,13 @@ export default function CartPage() {
                   </span>
                 </div>
 
+                {promo && (
+                  <div className="nm-summary-row">
+                    <span>Discount ({promo.code})</span>
+                    <span>−{formatPrice(discountAmount)}</span>
+                  </div>
+                )}
+
                 <div className="nm-summary-row">
                   <span>
                     Shipping
@@ -235,17 +203,21 @@ export default function CartPage() {
                   </strong>
                 </div>
 
-                <Link
-                  href="/checkout"
-                  className="nm-button nm-button-primary nm-checkout-button"
-                >
-                  Proceed to Checkout
-                </Link>
+                {stockIssue ? (
+                  <p className="nm-free-shipping-note" role="status">
+                    Reduce or remove {stockIssue.name} to stay within available stock.
+                  </p>
+                ) : (
+                  <Link href="/checkout" className="nm-button nm-button-primary nm-checkout-button">
+                    Proceed to Checkout
+                  </Link>
+                )}
 
+                {promoNotice && <p className="nm-free-shipping-note" role="status">{promoNotice}</p>}
                 <p className="nm-free-shipping-note">
-                  {total >= 3000
+                  {deliveryFee === 0
                     ? "You qualify for free shipping."
-                    : "Free shipping on orders above Rs. 3,000.0"}
+                    : `Free shipping on orders of ${formatPrice(FREE_SHIPPING_MINIMUM)} or more after discounts.`}
                 </p>
               </aside>
             </div>

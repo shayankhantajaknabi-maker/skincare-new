@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { type ClientSession } from "mongoose";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/mongodb";
+import { calculateOrderTotals } from "@/lib/order-totals";
 import { Order } from "@/models/Order";
 import { Product } from "@/models/Product";
 import { PromoCode } from "@/models/PromoCode";
@@ -243,7 +244,7 @@ export async function POST(
           .trim()
           .toUpperCase();
 
-        let discountAmount = 0;
+        let discountPercent = 0;
 
         if (promoCode) {
           const promo =
@@ -278,29 +279,11 @@ export async function POST(
             );
           }
 
-          discountAmount =
-            Math.round(
-              (subtotal *
-                promo.discountPercent) /
-                100
-            );
+          discountPercent = promo.discountPercent;
         }
 
-        const discountedSubtotal =
-          Math.max(
-            0,
-            subtotal -
-              discountAmount
-          );
-
-        const deliveryFee =
-          discountedSubtotal >= 3000
-            ? 0
-            : 200;
-
-        const total =
-          discountedSubtotal +
-          deliveryFee;
+        const { discountAmount, deliveryFee, grandTotal: total } =
+          calculateOrderTotals(subtotal, discountPercent);
 
         const orders =
           await Order.create(

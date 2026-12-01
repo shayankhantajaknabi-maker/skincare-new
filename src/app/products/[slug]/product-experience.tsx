@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCart } from "@/app/cart-provider";
+import { getCartQuantityLimit, resolveCartKey, useCart } from "@/app/cart-provider";
 import { formatPrice } from "@/lib/format-price";
 import { trackViewContent, trackAddToCart } from "@/lib/fpixel";
 import styles from "./product-page.module.css";
@@ -205,7 +205,7 @@ export default function ProductExperience({
   children,
 }: ProductExperienceProps) {
   const router = useRouter();
-  const { addItem } = useCart();
+  const { addItem, items } = useCart();
 
   const packOptions = useMemo(
     () => buildPackOptions(product, packVariants),
@@ -276,8 +276,21 @@ export default function ProductExperience({
   const activeImage = galleryImages[safeImageIndex] || "";
   const primaryImage = activeOption.packImage || galleryImages[0] || "";
 
-  const outOfStock = activeOption.availableStock < 1;
-  const maxQty = Math.max(1, activeOption.availableStock);
+  const inventory = {
+    _id: activePack._id,
+    name: activePack.name,
+    slug: activePack.slug,
+    price: activeOption.price,
+    stock: activeOption.availableStock,
+    stockUnits: activePack.stock,
+    packSize: activeOption.packSizeForOrder,
+  };
+  const existingQuantity = items.find((item) => resolveCartKey(item) === resolveCartKey(inventory))?.quantity ?? 0;
+  const remainingQuantity = getCartQuantityLimit(inventory, items) - existingQuantity;
+  const outOfStock = remainingQuantity < 1;
+  const unavailableLabel = activeOption.availableStock < 1 ? "Out of stock" : "Cart stock limit reached";
+  const maxQty = Math.max(1, remainingQuantity);
+  const selectedQuantity = Math.min(quantity, maxQty);
 
   const oldPrice =
     activeOption.compareAtPrice &&
@@ -342,26 +355,13 @@ export default function ProductExperience({
         ? `${activePack.name} (${activeOption.label})`
         : activePack.name;
 
-    const cartPayload = {
-      _id: activePack._id,
-      name: itemName,
-      slug: activePack.slug,
-      price: activeOption.price,
-      stock: activeOption.availableStock,
-      image: primaryImage,
-      packSize: activeOption.packSizeForOrder,
-      cartKey: `${activePack._id}::pack-${activeOption.packSizeForOrder}`,
-    };
-
-    for (let i = 0; i < quantity; i += 1) {
-      addItem(cartPayload);
-    }
+    addItem({ ...inventory, name: itemName, image: primaryImage }, selectedQuantity);
 
     trackAddToCart({
       id: activePack._id,
       name: itemName,
       price: activeOption.price,
-      quantity,
+      quantity: selectedQuantity,
     });
 
     if (redirectToCheckout) {
@@ -370,7 +370,7 @@ export default function ProductExperience({
     }
 
     setAddedFeedback(true);
-    showToast(`Added ${quantity} × ${itemName} to cart`);
+    showToast(`Added ${selectedQuantity} × ${itemName} to cart`);
     window.setTimeout(() => setAddedFeedback(false), 1800);
   }
 
@@ -510,7 +510,7 @@ export default function ProductExperience({
                   }`}
                 >
                   {outOfStock
-                    ? "Out of stock"
+                    ? unavailableLabel
                     : activeOption.availableStock <= 5
                       ? `Only ${activeOption.availableStock} left`
                       : "In stock"}
@@ -602,18 +602,18 @@ export default function ProductExperience({
                 <div className={styles.qty}>
                   <button
                     type="button"
-                    disabled={quantity <= 1 || outOfStock}
+                    disabled={selectedQuantity <= 1 || outOfStock}
                     onClick={() =>
-                      setQuantity((current) => Math.max(1, current - 1))
+                      setQuantity((current) => Math.max(1, Math.min(current, maxQty) - 1))
                     }
                     aria-label="Decrease quantity"
                   >
                     −
                   </button>
-                  <output aria-live="polite">{quantity}</output>
+                  <output aria-live="polite">{selectedQuantity}</output>
                   <button
                     type="button"
-                    disabled={quantity >= maxQty || outOfStock}
+                    disabled={selectedQuantity >= maxQty || outOfStock}
                     onClick={() =>
                       setQuantity((current) => Math.min(maxQty, current + 1))
                     }
@@ -634,7 +634,7 @@ export default function ProductExperience({
                     <path d="M8 9V6a4 4 0 0 1 8 0v3" />
                   </svg>
                   {outOfStock
-                    ? "Out of stock"
+                    ? unavailableLabel
                     : addedFeedback
                       ? "Added to cart ✓"
                       : "Add to cart"}
@@ -647,7 +647,7 @@ export default function ProductExperience({
                 disabled={outOfStock}
                 onClick={() => handleAddToCart(true)}
               >
-                {outOfStock ? "Currently unavailable" : "Buy now"}
+                {outOfStock ? unavailableLabel : "Buy now"}
               </button>
 
               <div className={styles.delivery}>
@@ -902,18 +902,18 @@ export default function ProductExperience({
           <div className={styles.qty}>
             <button
               type="button"
-              disabled={quantity <= 1 || outOfStock}
+              disabled={selectedQuantity <= 1 || outOfStock}
               onClick={() =>
-                setQuantity((current) => Math.max(1, current - 1))
+                setQuantity((current) => Math.max(1, Math.min(current, maxQty) - 1))
               }
               aria-label="Decrease quantity"
             >
               −
             </button>
-            <output>{quantity}</output>
+            <output>{selectedQuantity}</output>
             <button
               type="button"
-              disabled={quantity >= maxQty || outOfStock}
+              disabled={selectedQuantity >= maxQty || outOfStock}
               onClick={() =>
                 setQuantity((current) => Math.min(maxQty, current + 1))
               }
@@ -930,7 +930,7 @@ export default function ProductExperience({
             onClick={() => handleAddToCart(false)}
           >
             {outOfStock
-              ? "Out of stock"
+              ? unavailableLabel
               : addedFeedback
                 ? "Added ✓"
                 : "Add to cart"}

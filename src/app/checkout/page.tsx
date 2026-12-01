@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CartQuantity from "@/app/cart-quantity";
 import {
   FormEvent,
   useEffect,
@@ -10,8 +11,10 @@ import {
 import { useRouter } from "next/navigation";
 import {
   AppliedPromo,
+  resolveCartKey,
   useCart,
 } from "@/app/cart-provider";
+import { calculateOrderTotals } from "@/lib/order-totals";
 import { formatPrice } from "@/lib/format-price";
 import { trackInitiateCheckout, trackPurchase } from "@/lib/fpixel";
 
@@ -40,6 +43,9 @@ export default function CheckoutPage() {
     items,
     total,
     promo,
+    savedPromo,
+    promoNotice,
+    stockIssue,
     setPromo,
     clearCart,
   } = useCart();
@@ -57,7 +63,7 @@ export default function CheckoutPage() {
     useState("");
 
   const [promoInput, setPromoInput] =
-    useState(promo?.code || "");
+    useState(savedPromo?.code || "");
 
   const [promoMessage, setPromoMessage] =
     useState("");
@@ -66,8 +72,10 @@ export default function CheckoutPage() {
     useState(false);
 
   useEffect(() => {
-    setPromoInput(promo?.code || "");
-  }, [promo?.code]);
+    setPromoInput(savedPromo?.code || "");
+  }, [savedPromo?.code]);
+
+  const { discountAmount, deliveryFee, grandTotal } = calculateOrderTotals(total, promo?.discountPercent);
 
   useEffect(() => {
     if (items.length === 0) return;
@@ -81,9 +89,6 @@ export default function CheckoutPage() {
     }
 
     const timeout = window.setTimeout(() => {
-      const discount = promo ? Math.round((total * promo.discountPercent) / 100) : 0;
-      const discounted = Math.max(0, total - discount);
-      const delivery = discounted >= 3000 ? 0 : 200;
       void fetch("/api/abandoned-checkouts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -94,34 +99,16 @@ export default function CheckoutPage() {
           items: items.map((item) => ({ productId: item._id, name: item.name, slug: item.slug, image: item.image || "", price: item.price, quantity: item.quantity })),
           promoCode: promo?.code || "",
           subtotal: total,
-          discountAmount: discount,
-          deliveryFee: delivery,
-          total: discounted + delivery,
+          discountAmount,
+          deliveryFee,
+          total: grandTotal,
         }),
       }).catch(() => undefined);
     }, 1200);
     return () => window.clearTimeout(timeout);
-  }, [form, items, promo, total]);
+  }, [form, items, promo, total, discountAmount, deliveryFee, grandTotal]);
 
-  const discountAmount = promo
-    ? Math.round(
-        (total * promo.discountPercent) /
-          100
-      )
-    : 0;
 
-  const discountedSubtotal = Math.max(
-    0,
-    total - discountAmount
-  );
-
-  const deliveryFee =
-    discountedSubtotal >= 3000
-      ? 0
-      : 200;
-
-  const grandTotal =
-    discountedSubtotal + deliveryFee;
 
   const hasTrackedInitiateCheckout = useRef(false);
 
@@ -266,6 +253,7 @@ export default function CheckoutPage() {
         code: data.promo.code,
         discountPercent:
           data.promo.discountPercent,
+        minimumOrderAmount: data.promo.minimumOrderAmount,
       });
 
       setPromoInput(
@@ -305,6 +293,8 @@ export default function CheckoutPage() {
       );
       return;
     }
+
+    if (stockIssue) return;
 
     if (!validateForm()) {
       setMessage(
@@ -734,7 +724,7 @@ export default function CheckoutPage() {
                 <div className="mt-4 space-y-3">
                   {items.map((item) => (
                     <div
-                      key={item._id}
+                      key={resolveCartKey(item)}
                       className="flex items-start justify-between gap-4"
                     >
                       <div>
@@ -742,9 +732,9 @@ export default function CheckoutPage() {
                           {item.name}
                         </p>
 
-                        <p className="mt-1 text-xs text-[#7d8581]">
-                          Qty {item.quantity}
-                        </p>
+                        <div className="mt-2">
+                          <CartQuantity item={item} disabled={submitting || checkingPromo} />
+                        </div>
                       </div>
 
                       <p className="shrink-0 text-sm font-medium">
@@ -761,7 +751,7 @@ export default function CheckoutPage() {
                   promo={promo}
                   promoInput={promoInput}
                   setPromoInput={setPromoInput}
-                  promoMessage={promoMessage}
+                  promoMessage={promoNotice || promoMessage}
                   checkingPromo={checkingPromo}
                   total={total}
                   applyPromo={applyPromo}
@@ -785,9 +775,14 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
+              {stockIssue && (
+                <p className="mt-4 text-sm text-red-700" role="status">
+                  Reduce or remove {stockIssue.name} to stay within available stock.
+                </p>
+              )}
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || checkingPromo || Boolean(stockIssue)}
                 className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl bg-[#073c31] px-5 py-4 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(7,60,49,0.15)] transition hover:bg-[#123529] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? (
@@ -831,10 +826,10 @@ export default function CheckoutPage() {
               <div className="space-y-5">
                 {items.map((item) => (
                   <div
-                    key={item._id}
+                    key={resolveCartKey(item)}
                     className="flex items-center gap-4"
                   >
-                    <div className="relative flex h-[66px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#d7dbd8] bg-white">
+                    <div className="flex h-[66px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#d7dbd8] bg-white">
                       {item.image ? (
                         <img
                           src={item.image}
@@ -846,10 +841,6 @@ export default function CheckoutPage() {
                           ON
                         </span>
                       )}
-
-                      <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#073c31] px-1 text-[10px] font-semibold text-white">
-                        {item.quantity}
-                      </span>
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -857,9 +848,9 @@ export default function CheckoutPage() {
                         {item.name}
                       </p>
 
-                      <p className="mt-1 text-xs text-[#7b837f]">
-                        ORINOCA NATURAL
-                      </p>
+                      <div className="mt-2">
+                        <CartQuantity item={item} disabled={submitting || checkingPromo} />
+                      </div>
                     </div>
 
                     <p className="shrink-0 text-sm font-medium">
@@ -876,7 +867,7 @@ export default function CheckoutPage() {
                 promo={promo}
                 promoInput={promoInput}
                 setPromoInput={setPromoInput}
-                promoMessage={promoMessage}
+                promoMessage={promoNotice || promoMessage}
                 checkingPromo={checkingPromo}
                 total={total}
                 applyPromo={applyPromo}

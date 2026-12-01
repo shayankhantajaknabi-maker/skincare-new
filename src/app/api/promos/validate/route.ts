@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
+import { calculateOrderTotals } from "@/lib/order-totals";
 import { PromoCode } from "@/models/PromoCode";
 
 function escapeRegex(value: string) {
@@ -60,15 +61,14 @@ export async function GET(request: Request) {
       );
     }
 
-    const discountAmount = Math.round(
-      (subtotal * promo.discountPercent) / 100
-    );
+    const { discountAmount } = calculateOrderTotals(subtotal, promo.discountPercent);
 
     return NextResponse.json({
       success: true,
       promo: {
         code: promo.code,
         discountPercent: promo.discountPercent,
+        minimumOrderAmount: promo.minimumOrderAmount ?? 0,
         discountAmount,
       },
     });
