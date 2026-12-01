@@ -441,12 +441,12 @@ export default function CheckoutPage() {
   return (
     <main className="min-h-screen bg-white text-[#171b19]">
       <form onSubmit={handleSubmit}>
-        <div className="mx-auto grid min-h-screen max-w-[1450px] lg:grid-cols-[1.06fr_0.94fr]">
-          <section className="px-5 py-7 sm:px-8 lg:border-r lg:border-[#123529]/10 lg:px-12 lg:py-10 xl:px-16">
+        <div className="mx-auto grid min-h-screen w-full max-w-[1450px] grid-cols-1 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)]">
+          <section className="min-w-0 px-4 py-5 sm:px-8 lg:border-r lg:border-[#123529]/10 lg:px-12 lg:py-10 xl:px-16">
             <div className="mx-auto max-w-[620px]">
-              <div className="flex items-center justify-between border-b border-[#123529]/8 pb-7 lg:border-b-0">
+              <div className="flex items-center justify-between gap-3 border-b border-[#123529]/8 pb-5 lg:pb-7 lg:border-b-0">
                 <Link href="/">
-                  <p className="font-serif text-[30px] font-semibold leading-none text-[#123529]">
+                  <p className="font-serif text-[26px] sm:text-[30px] font-semibold leading-none text-[#123529]">
                     ORINOCA
                   </p>
 
@@ -457,7 +457,7 @@ export default function CheckoutPage() {
 
                 <Link
                   href="/cart"
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#123529]/15 text-[#123529]"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#123529]/15 text-[#123529]"
                   aria-label="Cart"
                 >
                   <svg
@@ -488,7 +488,7 @@ export default function CheckoutPage() {
                     )
                   }
                   placeholder="Email (optional)"
-                  className={`mt-4 w-full rounded-xl border bg-white px-4 py-3.5 text-sm outline-none transition placeholder:text-[#757d79] focus:ring-1 ${
+                  className={`mt-4 w-full min-w-0 rounded-xl border bg-white px-4 py-3.5 text-base outline-none transition placeholder:text-[#757d79] sm:text-sm focus:ring-1 ${
                     errors.email
                       ? "border-red-400 focus:border-red-500 focus:ring-red-200"
                       : "border-[#cfd4d1] focus:border-[#073c31] focus:ring-[#073c31]"
@@ -512,7 +512,7 @@ export default function CheckoutPage() {
                     Country / Region
                   </p>
 
-                  <p className="mt-1 text-sm font-medium">
+                  <p className="mt-1 text-sm font-medium [overflow-wrap:anywhere]">
                     Pakistan
                   </p>
                 </div>
@@ -526,7 +526,7 @@ export default function CheckoutPage() {
                     )
                   }
                   placeholder="Full name"
-                  className={`mt-3 w-full rounded-xl border px-4 py-3.5 text-sm outline-none transition placeholder:text-[#757d79] focus:ring-1 ${
+                  className={`mt-3 w-full min-w-0 rounded-xl border px-4 py-3.5 text-base outline-none transition placeholder:text-[#757d79] sm:text-sm focus:ring-1 ${
                     errors.name
                       ? "border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-red-200"
                       : "border-[#cfd4d1] focus:border-[#073c31] focus:ring-[#073c31]"
@@ -548,7 +548,7 @@ export default function CheckoutPage() {
                     )
                   }
                   placeholder="House #, Street, Area"
-                  className={`mt-3 w-full rounded-xl border px-4 py-3.5 text-sm outline-none transition placeholder:text-[#757d79] focus:ring-1 ${
+                  className={`mt-3 w-full min-w-0 rounded-xl border px-4 py-3.5 text-base outline-none transition placeholder:text-[#757d79] sm:text-sm focus:ring-1 ${
                     errors.address
                       ? "border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-red-200"
                       : "border-[#cfd4d1] focus:border-[#073c31] focus:ring-[#073c31]"
@@ -561,7 +561,7 @@ export default function CheckoutPage() {
                   </p>
                 ) : null}
 
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <input
                       value={form.city}
@@ -572,7 +572,7 @@ export default function CheckoutPage() {
                         )
                       }
                       placeholder="City"
-                      className={`w-full rounded-xl border px-4 py-3.5 text-sm outline-none transition placeholder:text-[#757d79] focus:ring-1 ${
+                      className={`w-full min-w-0 rounded-xl border px-4 py-3.5 text-base outline-none transition placeholder:text-[#757d79] sm:text-sm focus:ring-1 ${
                         errors.city
                           ? "border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-red-200"
                           : "border-[#cfd4d1] focus:border-[#073c31] focus:ring-[#073c31]"
@@ -595,7 +595,7 @@ export default function CheckoutPage() {
                       )
                     }
                     placeholder="Postal code (optional)"
-                    className="w-full rounded-xl border border-[#cfd4d1] px-4 py-3.5 text-sm outline-none transition placeholder:text-[#757d79] focus:border-[#073c31] focus:ring-1 focus:ring-[#073c31]"
+                    className="w-full min-w-0 rounded-xl border border-[#cfd4d1] px-4 py-3.5 text-base outline-none transition placeholder:text-[#757d79] sm:text-sm focus:border-[#073c31] focus:ring-1 focus:ring-[#073c31]"
                   />
                 </div>
 
@@ -610,7 +610,7 @@ export default function CheckoutPage() {
                     )
                   }
                   placeholder="0300 1234567"
-                  className={`mt-3 w-full rounded-xl border px-4 py-3.5 text-sm outline-none transition placeholder:text-[#757d79] focus:ring-1 ${
+                  className={`mt-3 w-full min-w-0 rounded-xl border px-4 py-3.5 text-base outline-none transition placeholder:text-[#757d79] sm:text-sm focus:ring-1 ${
                     errors.phone
                       ? "border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-red-200"
                       : "border-[#cfd4d1] focus:border-[#073c31] focus:ring-[#073c31]"
@@ -638,7 +638,7 @@ export default function CheckoutPage() {
                     )
                   }
                   placeholder="Delivery notes (optional)"
-                  className="mt-3 w-full resize-none rounded-xl border border-[#cfd4d1] px-4 py-3.5 text-sm outline-none transition placeholder:text-[#757d79] focus:border-[#073c31] focus:ring-1 focus:ring-[#073c31]"
+                  className="mt-3 w-full min-w-0 resize-none rounded-xl border border-[#cfd4d1] px-4 py-3.5 text-base outline-none transition placeholder:text-[#757d79] sm:text-sm focus:border-[#073c31] focus:ring-1 focus:ring-[#073c31]"
                 />
               </section>
 
@@ -716,7 +716,7 @@ export default function CheckoutPage() {
                 </div>
               ) : null}
 
-              <div className="mt-8 rounded-[20px] border border-[#123529]/10 bg-[#f7f5ef] p-5 lg:hidden">
+              <div className="mt-8 rounded-[20px] border border-[#123529]/10 bg-[#f7f5ef] p-3 sm:p-5 lg:hidden">
                 <h2 className="text-lg font-semibold">
                   Order Summary
                 </h2>
@@ -725,10 +725,10 @@ export default function CheckoutPage() {
                   {items.map((item) => (
                     <div
                       key={resolveCartKey(item)}
-                      className="flex items-start justify-between gap-4"
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:gap-4"
                     >
                       <div>
-                        <p className="text-sm font-medium">
+                        <p className="text-sm font-medium [overflow-wrap:anywhere]">
                           {item.name}
                         </p>
 
@@ -737,7 +737,7 @@ export default function CheckoutPage() {
                         </div>
                       </div>
 
-                      <p className="shrink-0 text-sm font-medium">
+                      <p className="shrink-0 text-sm font-medium [overflow-wrap:anywhere]">
                         {formatPrice(
                           item.price *
                             item.quantity
@@ -821,7 +821,7 @@ export default function CheckoutPage() {
             </div>
           </section>
 
-          <aside className="hidden bg-[#f7f5ef] px-8 py-10 lg:block xl:px-12">
+          <aside className="hidden min-w-0 bg-[#f7f5ef] px-8 py-10 lg:block xl:px-12">
             <div className="sticky top-8 mx-auto max-w-[500px]">
               <div className="space-y-5">
                 {items.map((item) => (
@@ -844,7 +844,7 @@ export default function CheckoutPage() {
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium leading-5">
+                      <p className="text-sm font-medium leading-5 [overflow-wrap:anywhere]">
                         {item.name}
                       </p>
 
@@ -853,7 +853,7 @@ export default function CheckoutPage() {
                       </div>
                     </div>
 
-                    <p className="shrink-0 text-sm font-medium">
+                    <p className="shrink-0 text-sm font-medium [overflow-wrap:anywhere]">
                       {formatPrice(
                         item.price *
                           item.quantity
@@ -969,7 +969,7 @@ function PromoBox({
           }}
           placeholder="Discount code"
           disabled={checkingPromo}
-          className="min-w-0 flex-1 rounded-xl border border-[#d2d7d4] bg-white px-4 py-3.5 text-sm uppercase outline-none transition placeholder:normal-case placeholder:text-[#7c847f] focus:border-[#073c31] focus:ring-1 focus:ring-[#073c31]"
+          className="min-w-0 flex-1 rounded-xl border border-[#d2d7d4] bg-white px-4 py-3.5 text-base uppercase outline-none sm:text-sm transition placeholder:normal-case placeholder:text-[#7c847f] focus:border-[#073c31] focus:ring-1 focus:ring-[#073c31]"
         />
 
         <button
@@ -990,7 +990,7 @@ function PromoBox({
       {promo ? (
         <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3">
           <div>
-            <p className="text-sm font-semibold text-emerald-800">
+            <p className="text-sm font-semibold text-emerald-800 [overflow-wrap:anywhere]">
               {promo.code}
             </p>
 
@@ -1053,7 +1053,7 @@ function SummaryRows({
 
       {promo ? (
         <div className="mt-3 flex items-center justify-between gap-4 text-sm text-emerald-700">
-          <span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
             Discount ({promo.code})
           </span>
 
@@ -1090,7 +1090,7 @@ function SummaryRows({
             PKR
           </span>
 
-          <strong className="text-2xl">
+          <strong className="text-xl sm:text-2xl">
             {formatPrice(
               grandTotal
             )}

@@ -5,7 +5,8 @@ import StoreFooter from "../store-footer";
 import StoreHeader from "../store-header";
 import StoreFilters from "./store-filters";
 import styles from "./shop.module.css";
-import { formatPrice } from "@/lib/format-price";
+import StoreProductCard from "../store-product-card";
+import cardStyles from "../store-product-card.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -360,37 +361,10 @@ export default async function ShopPage({
 
               </div>
             ) : (
-              <div className={styles.grid}>
-                {products.map((product) => {
-                  const image = product.images?.[0];
-                  const oldPrice = Number(product.compareAtPrice);
-                  const outOfStock = Number(product.stock || 0) <= 0;
-
-                  return (
-                    <article key={String(product._id)} className={styles.card}>
-                      <Link href={`/products/${product.slug}`} className={styles.link}>
-                        <div className={styles.image}>
-                          {image ? (
-                            <img src={image} alt="" loading="lazy" />
-                          ) : (
-                            <span className={styles.placeholder}>ORINOCA NATURAL</span>
-                          )}
-                          {outOfStock && <span className={styles.soldOut}>Sold out</span>}
-                        </div>
-                        <div className={styles.info}>
-                          <div>
-                            <h2 className={styles.title}>{product.name}</h2>
-                            <p className={styles.brand}>ORINOCA NATURAL</p>
-                          </div>
-                          <div className={styles.prices}>
-                            {oldPrice > product.price && <del>{formatPrice(oldPrice)}</del>}
-                            <strong>{formatPrice(product.price)}</strong>
-                          </div>
-                        </div>
-                      </Link>
-                    </article>
-                  );
-                })}
+              <div className={cardStyles.grid}>
+                {products.map((product) => (
+                  <StoreProductCard key={String(product._id)} product={product} />
+                ))}
               </div>
             )}
 

@@ -22,7 +22,7 @@ export default function FloatingWhatsApp() {
       rel="noreferrer"
       aria-label="Contact ORINOCA NATURAL on WhatsApp"
       onClick={() => trackContact("WhatsApp")}
-      className="fixed bottom-20 right-4 z-50 flex items-center gap-2 rounded-full bg-[#1b4d3e] px-4 py-3 text-xs font-semibold text-white shadow-xl transition hover:scale-105 sm:bottom-5 sm:right-5 sm:px-5 sm:py-4 sm:text-sm"
+      className={`${pathname === "/checkout" ? "hidden lg:flex" : "flex"} fixed bottom-20 right-4 z-50 items-center gap-2 rounded-full bg-[#1b4d3e] px-4 py-3 text-xs font-semibold text-white shadow-xl transition hover:scale-105 sm:bottom-5 sm:right-5 sm:px-5 sm:py-4 sm:text-sm`}
     >
       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-xs text-[#1b4d3e]">
         ✓
