@@ -44,8 +44,7 @@ export default function ShippingReturnsPage() {
               checkout before you place the order.
             </p>
             <p className="mt-2">
-              Orders above Rs. 2,000 qualify for free delivery according to the
-              current checkout offer.
+              Any free delivery available for your order is shown at checkout.
             </p>
           </section>
 

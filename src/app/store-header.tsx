@@ -66,10 +66,10 @@ export default function StoreHeader() {
       {/* SHIPPING BAR */}
       <div className="nm-shipping-bar">
         <div className="nm-shipping-track">
-          <span>FREE SHIPPING ALL OVER PAKISTAN</span>
-          <span>FREE SHIPPING ALL OVER PAKISTAN</span>
-          <span>FREE SHIPPING ALL OVER PAKISTAN</span>
-          <span>FREE SHIPPING ALL OVER PAKISTAN</span>
+          <span>DELIVERY ALL OVER PAKISTAN</span>
+          <span>DELIVERY ALL OVER PAKISTAN</span>
+          <span>DELIVERY ALL OVER PAKISTAN</span>
+          <span>DELIVERY ALL OVER PAKISTAN</span>
         </div>
       </div>
 

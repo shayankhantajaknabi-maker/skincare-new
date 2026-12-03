@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { type ClientSession } from "mongoose";
 import { z } from "zod";
-import { connectToDatabase } from "@/lib/mongodb";
-import { calculateOrderTotals } from "@/lib/order-totals";
+import { getDeliverySettings } from "@/lib/delivery-settings";
+import { calculateOrderTotals, type DeliverySettings, type OrderQuote } from "@/lib/order-totals";
 import { Order } from "@/models/Order";
 import { Product } from "@/models/Product";
 import { PromoCode } from "@/models/PromoCode";
@@ -37,6 +37,8 @@ const checkoutSchema = z.object({
     .optional()
     .or(z.literal("")),
 
+  quotedDeliveryFee: z.number().nonnegative().optional(),
+
   items: z
     .array(
       z.object({
@@ -56,6 +58,12 @@ const checkoutSchema = z.object({
     )
     .min(1),
 });
+
+class DeliveryQuoteChanged extends Error {
+  constructor(readonly settings: DeliverySettings, readonly quote: OrderQuote) {
+    super("Shipping has changed. Review the updated total and place your order again.");
+  }
+}
 
 type CreatedOrder = {
   orderNumber: string;
@@ -108,7 +116,7 @@ export async function POST(
       );
     }
 
-    await connectToDatabase();
+    const deliverySettings = await getDeliverySettings();
 
     session =
       await Product.startSession();
@@ -282,8 +290,12 @@ export async function POST(
           discountPercent = promo.discountPercent;
         }
 
-        const { discountAmount, deliveryFee, grandTotal: total } =
-          calculateOrderTotals(subtotal, discountPercent);
+        const quote = calculateOrderTotals(subtotal, discountPercent, deliverySettings);
+        const { discountAmount, deliveryFee, grandTotal: total } = quote;
+
+        if (parsed.data.quotedDeliveryFee !== undefined && parsed.data.quotedDeliveryFee !== deliveryFee) {
+          throw new DeliveryQuoteChanged(deliverySettings, quote);
+        }
 
         const orders =
           await Order.create(
@@ -423,6 +435,12 @@ export async function POST(
       }
     );
   } catch (error) {
+    if (error instanceof DeliveryQuoteChanged) {
+      return NextResponse.json(
+        { success: false, message: error.message, deliverySettings: error.settings, quote: error.quote },
+        { status: 409 }
+      );
+    }
     console.error(error);
 
     return NextResponse.json(

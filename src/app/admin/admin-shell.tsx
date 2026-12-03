@@ -89,6 +89,16 @@ const navItems = [
       </svg>
     ),
   },
+  {
+    label: "Settings",
+    href: "/admin/settings",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+        <path d="M4 7h16M4 12h16M4 17h16" />
+        <path d="M9 5v4m6 1v4m-5 1v4" />
+      </svg>
+    ),
+  },
 ];
 
 export default function AdminShell({
